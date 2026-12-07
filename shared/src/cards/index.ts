@@ -46,6 +46,10 @@ export interface CardDef {
   revealsWolf?: boolean;
   /** Ce que la voyante voit à la place du vrai rôle. */
   onSeen?(realRole: RoleId, isWolf: boolean): RoleId;
+  /** Seule carte qu'un loup peut recevoir. */
+  forWolves?: boolean;
+  /** Un loup ne peut pas s'en servir (ex. un villageois devenu loup qui garde son fusil). */
+  humansOnly?: boolean;
 }
 
 export const LETTER_MAX = 140;
@@ -97,7 +101,9 @@ const CARD_LIST: CardDef[] = [
     weight: 3,
     when: 'debate',
     needsTarget: true,
+    humansOnly: true,
     onUse(ctx, holder, use) {
+      if (ctx.isWolfPack(holder.id)) return 'wolfCantUse';
       const target = aliveTarget(ctx, holder, use);
       if (typeof target === 'string') return target;
       return { effects: [{ kind: 'kill', target: target.id }], log: `a abattu ${target.name} avec le fusil` };
@@ -210,6 +216,7 @@ const CARD_LIST: CardDef[] = [
     when: 'auto',
     needsTarget: false,
     onSeen: (_role, isWolf) => (isWolf ? 'villageois' : 'loup'),
+    forWolves: true,
   },
 ];
 
@@ -219,13 +226,17 @@ export const CARDS: Readonly<Record<CardId, CardDef>> = Object.fromEntries(
 
 export const CARD_IDS: ReadonlyArray<CardId> = CARD_LIST.map((c) => c.id);
 
-/** Tirage pondéré d'une carte (le « poids » de la table du brief). */
-export function drawCardId(rng: () => number): CardId {
-  const total = CARD_LIST.reduce((sum, c) => sum + c.weight, 0);
+/**
+ * Tirage pondéré d'une carte (le « poids » de la table du brief).
+ * Un loup ne tire que parmi les cartes faites pour lui (le déguisement).
+ */
+export function drawCardId(rng: () => number, forWolf = false): CardId {
+  const pool = forWolf ? CARD_LIST.filter((c) => c.forWolves) : CARD_LIST;
+  const total = pool.reduce((sum, c) => sum + c.weight, 0);
   let roll = rng() * total;
-  for (const card of CARD_LIST) {
+  for (const card of pool) {
     roll -= card.weight;
     if (roll < 0) return card.id;
   }
-  return CARD_LIST[CARD_LIST.length - 1]!.id;
+  return pool[pool.length - 1]!.id;
 }

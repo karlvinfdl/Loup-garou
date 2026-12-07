@@ -1,7 +1,7 @@
 // Le jour sur le téléphone d'un joueur : tir du chasseur, débat, vote, verdict.
 
 import { useState } from 'react';
-import { CARDS, LETTER_MAX, type MeView, type PlayerId, type PlayerView } from '@lg/shared';
+import { CARDS, ERRORS, LETTER_MAX, type MeView, type PlayerId, type PlayerView } from '@lg/shared';
 import { nameOf, PlayerPicker } from '../../components/PlayerPicker';
 import { itemImage } from '../../lib/assets';
 import { useAction } from '../../lib/useAction';
@@ -208,6 +208,9 @@ export function SecretCard({ view, me }: { view: PlayerView; me: MeView }) {
           <p className="secret-effect">{def.effect}</p>
         </div>
       </div>
+      {def.humansOnly && !me.card.usableNow && view.phase.name === 'debate' && view.phase.stage === 'open' && (
+        <p className="hint">{ERRORS.wolfCantUse}</p>
+      )}
       {me.card.usableNow && def.onUse && (
         <div className="stack">
           {def.needsTarget && (

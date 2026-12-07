@@ -37,7 +37,7 @@ export function logCardUse(tx: Tx, playerId: PlayerId, used: string): void {
 export function drawCard(tx: Tx, playerId: PlayerId): boolean {
   const holder = tx.s.players.find((p) => p.id === playerId);
   if (!holder?.alive || tx.s.cards[playerId]) return false;
-  const id = drawCardId(tx.rng);
+  const id = drawCardId(tx.rng, makeCtx(tx).isWolfPack(playerId));
   tx.s.cards = { ...tx.s.cards, [playerId]: { id, night: nightNumber(tx) } };
   tx.s.cardLog = [...tx.s.cardLog, { playerId, card: id, night: nightNumber(tx), used: null }];
   const onReceive = CARDS[id].onReceive;
@@ -57,6 +57,7 @@ export function drawSecretCard(tx: Tx): Line | null {
 export function cardUsableNow(tx: Tx, playerId: PlayerId): boolean {
   const card = tx.s.cards[playerId];
   if (!card || !CARDS[card.id].onUse) return false;
+  if (CARDS[card.id].humansOnly && makeCtx(tx).isWolfPack(playerId)) return false;
   const { name, stage } = tx.s.phase;
   if (stage !== 'open') return false;
   if (CARDS[card.id].when === 'day') return name === 'debate' || name === 'vote';

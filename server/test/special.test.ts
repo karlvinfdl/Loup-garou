@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRng, type Action, type CardId, type GameOptions, type GameState, type RoleId } from '@lg/shared';
+import { drawCardId, seededRng, type Action, type CardId, type GameOptions, type GameState, type RoleId } from '@lg/shared';
 import { GameEngine } from '../src/engine/GameEngine';
 import { Clock, everyoneVotes, newGame, one, settle, skipDebate, startToNight, step } from './helpers';
 
@@ -346,6 +346,24 @@ describe('cartes secrètes', () => {
     expect(alive(e, victim.id)).toBe(false);
     expect(e.snapshot.cards[holder.id]).toBeUndefined();
     expect(e.snapshot.phase).toMatchObject({ name: 'debate', stage: 'open' });
+  });
+
+  it('un loup ne peut pas tirer au fusil', () => {
+    const base = atDebate();
+    const wolf = one(base.e, 'loup');
+    const e = giveCard(base.e, wolf.id, 'fusil');
+    expect(e.viewFor(wolf.id, base.clock.now).me?.card).toMatchObject({ id: 'fusil', usableNow: false });
+    const victim = one(e, 'villageois');
+    expect(e.submitAction(wolf.id, { type: 'card.use', target: victim.id }, base.clock.now).ok).toBe(false);
+    expect(alive(e, victim.id)).toBe(true);
+  });
+
+  it('un loup ne reçoit que le déguisement', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      expect(drawCardId(seededRng(seed), true)).toBe('deguisement');
+    }
+    const drawn = new Set(Array.from({ length: 200 }, (_, i) => drawCardId(seededRng(i))));
+    expect(drawn.size).toBeGreaterThan(5);
   });
 
   it('une carte ne sert qu’au bon moment, et une seule fois', () => {
