@@ -233,7 +233,9 @@ function resolveAttack(tx: Tx, target: PlayerState, lines: Line[], deaths: Death
     return;
   }
   if (tx.s.night?.shields.includes(target.id)) {
-    highlight(tx, `Nuit ${night} : les loups ont attaqué ${target.name}, mais quelqu’un l’a protégé.`);
+    // Deux sources de protection : la sorcière (qui a déjà son moment fort) et le salvateur.
+    const savedByWitch = tx.s.highlights.some((h) => h.startsWith(`Nuit ${night} :`) && h.includes(`sauvé ${target.name}`));
+    if (!savedByWitch) highlight(tx, `Nuit ${night} : les loups ont attaqué ${target.name}, mais le salvateur veillait.`);
     return;
   }
   if (target.role && getRole(target.role).onAttacked?.(ctx, target)) {

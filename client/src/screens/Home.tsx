@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { SETTINGS } from '@lg/shared';
+import { LOGO } from '../lib/assets';
 import { roomClient } from '../lib/room';
 import { navigate } from '../lib/router';
 import { lastName, rememberName } from '../lib/session';
@@ -55,7 +56,7 @@ export function Home() {
 
   return (
     <main className="screen home">
-      <h1 className="title">Loup-Garou</h1>
+      <Hero />
       <p className="tagline">Un village, des loups, et vos téléphones.</p>
       {mode === 'choice' ? (
         <div className="stack">
@@ -109,7 +110,7 @@ export function Join({ code }: { code: string }) {
 
   return (
     <main className="screen home">
-      <h1 className="title">Loup-Garou</h1>
+      <Hero />
       <p className="tagline">
         Partie <strong className="code">{code}</strong>
       </p>
@@ -130,4 +131,15 @@ export function Join({ code }: { code: string }) {
 function goToGame() {
   const code = roomClient.getSnapshot().session?.code;
   if (code) navigate(`/play/${code}`, true);
+}
+
+/** L'illustration de groupe autour du feu, le logo et le titre. */
+function Hero() {
+  return (
+    <header className="hero">
+      <img className="hero-art" src="/bg/groupe.webp" alt="" />
+      <img className="logo" src={LOGO} alt="" />
+      <h1 className="title">Loup-Garou</h1>
+    </header>
+  );
 }
