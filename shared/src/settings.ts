@@ -8,7 +8,7 @@ export const SETTINGS = {
   /** Si le haut-parleur ne répond pas « narration terminée », on continue quand même. */
   narrationTimeoutMs: 15_000,
 
-  /** Anti-triche : un rôle mort ou sans action est quand même narré, avec une attente au hasard. */
+  /** Anti-triche : un rôle vivant sans action est quand même narré, avec une attente au hasard (un rôle dont la mort est annoncée n'est plus appelé). */
   fakeTurnMinMs: 6_000,
   fakeTurnMaxMs: 10_000,
 

@@ -74,7 +74,7 @@ describe('nuit', () => {
     expect(step(e)).toBe('witch');
   });
 
-  it('anti-triche : un rôle mort est quand même narré, avec une attente de 6 à 10 s invisible', () => {
+  it('un rôle dont la mort a été annoncée n’est plus appelé la nuit', () => {
     const clock = new Clock();
     const e = newGame(6);
     startToNight(e, clock);
@@ -85,33 +85,48 @@ describe('nuit', () => {
     expect(e.snapshot.phase.name).toBe('debate');
     skipDebate(e, clock);
     everyoneVotes(e, clock, null);
+    expect(e.snapshot.night?.steps).not.toContain('seer');
+    expect(e.snapshot.night?.steps).toContain('witch');
+  });
 
-    // Nuit 2 : la voyante est morte. On avance réplique par réplique.
-    for (const w of withRole(e, 'loup')) {
-      e.submitAction(w.id, { type: 'wolves.pick', target: villagers(e)[0]!.id }, clock.now);
+  it('anti-triche : un rôle vivant sans rien à faire est quand même narré, avec une attente de 6 à 10 s invisible', () => {
+    const clock = new Clock();
+    const e = newGame(6);
+    startToNight(e, clock);
+    const witch = one(e, 'sorciere');
+    const [v0, v1] = villagers(e);
+    wolvesKill(e, clock, v0!.id);
+    seerSkip(e, clock);
+    // La sorcière vide ses deux potions la première nuit.
+    e.submitAction(witch.id, { type: 'witch.decide', save: true, poison: v1!.id }, clock.now);
+    settle(e, clock);
+    skipDebate(e, clock);
+    everyoneVotes(e, clock, null);
+
+    // Nuit 2 : on avance jusqu'au tour de la sorcière, qui n'a plus rien à faire.
+    const target = e.snapshot.players.find((p) => p.alive && p.role === 'villageois')!;
+    for (const w of withRole(e, 'loup')) e.submitAction(w.id, { type: 'wolves.pick', target: target.id }, clock.now);
+    for (let i = 0; i < 20 && !(step(e) === 'witch' && e.snapshot.phase.stage !== 'intro'); i++) {
+      if (e.snapshot.speech?.current) e.narrationEnded(e.snapshot.speech.current.seq, clock.now);
+      else if (step(e) === 'seer') e.submitAction(one(e, 'voyante').id, { type: 'seer.done' }, clock.now);
     }
-    e.narrationEnded(e.snapshot.speech!.current!.seq, clock.now); // « Les loups se rendorment »
-    expect(e.snapshot.phase).toMatchObject({ name: 'night', step: 'seer', stage: 'intro' });
-    e.narrationEnded(e.snapshot.speech!.current!.seq, clock.now); // « La voyante se réveille »
     const phase = e.snapshot.phase;
-    expect(phase.stage).toBe('fake');
+    expect(phase).toMatchObject({ step: 'witch', stage: 'fake' });
     const wait = phase.deadline! - clock.now;
     expect(wait).toBeGreaterThanOrEqual(SETTINGS.fakeTurnMinMs);
     expect(wait).toBeLessThanOrEqual(SETTINGS.fakeTurnMaxMs);
 
     // Vu des téléphones : pareil qu'un vrai tour, sans minuteur.
-    const view = e.viewFor(villagers(e)[1]!.id, clock.now);
-    expect(view.phase).toMatchObject({ name: 'night', step: 'seer', stage: 'open', deadline: null });
+    const villager = e.snapshot.players.find((p) => p.alive && p.role === 'villageois')!;
+    expect(e.viewFor(villager.id, clock.now).phase).toMatchObject({ name: 'night', step: 'witch', stage: 'open', deadline: null });
 
     // Les erreurs ne trahissent rien non plus : même réponse qu'en vrai tour.
-    const villager = villagers(e)[1]!;
-    expect(e.submitAction(villager.id, { type: 'seer.look', target: villager.id }, clock.now)).toMatchObject({
-      error: 'notYourTurn',
-    });
-    expect(e.submitAction(seer.id, { type: 'seer.done' }, clock.now)).toMatchObject({ error: 'notYourTurn' });
+    const pass = { type: 'witch.decide', save: false, poison: null } as const;
+    expect(e.submitAction(villager.id, pass, clock.now)).toMatchObject({ error: 'notYourTurn' });
+    expect(e.submitAction(witch.id, pass, clock.now)).toMatchObject({ error: 'notYourTurn' });
 
     e.advance(clock.add(wait));
-    expect(e.snapshot.phase).toMatchObject({ step: 'seer', stage: 'outro' });
+    expect(e.snapshot.phase).toMatchObject({ step: 'witch', stage: 'outro' });
   });
 
   it('anti-triche : un non-acteur reçoit la même erreur pendant un vrai tour', () => {

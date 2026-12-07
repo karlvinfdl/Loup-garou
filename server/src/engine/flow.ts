@@ -57,6 +57,11 @@ function rolesInGame(tx: Tx): RoleDef[] {
   return [...ids].map(getRole);
 }
 
+/** Tous les joueurs de ce rôle sont morts et leur mort a été annoncée au village. */
+function publiclyGone(tx: Tx, role: RoleId): boolean {
+  return tx.s.players.filter((p) => p.role === role).every((p) => !p.alive && p.death?.announced === true);
+}
+
 export function setPhase(
   tx: Tx,
   name: PhaseName,
@@ -170,7 +175,13 @@ function startNight(tx: Tx): void {
   tx.s.day = null;
   tx.s.debatePause = null;
   const ctx = makeCtx(tx);
-  const unique = new Map(rolesInGame(tx).flatMap((r) => (r.night ?? []).map((s) => [s.id, s] as const)));
+  // Un rôle dont tous les porteurs sont morts, mort annoncée, n'est plus appelé : tout le village le sait.
+  // (Un rôle vivant sans rien à faire reste appelé, avec une attente : là, ça cache vraiment quelque chose.)
+  const unique = new Map(
+    rolesInGame(tx)
+      .filter((r) => !publiclyGone(tx, r.id))
+      .flatMap((r) => (r.night ?? []).map((s) => [s.id, s] as const)),
+  );
   tx.s.night.steps = [...unique.values()]
     .filter((s) => s.activeTonight?.(ctx) ?? true)
     .sort((a, b) => a.order - b.order)
