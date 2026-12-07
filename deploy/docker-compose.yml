@@ -1,0 +1,24 @@
+# Le jeu sur le serveur de Standardiste IA, derrière son Caddy (HTTPS automatique).
+# Caddy envoie loup-garou.toujours-joignable.fr vers ce conteneur par le réseau « standardiste_web ».
+# Lancer depuis la racine du dépôt loup-garou :
+#   docker compose -f deploy/docker-compose.yml up -d --build
+name: loup-garou
+
+services:
+  loup-garou:
+    build: ..
+    image: loup-garou:latest
+    restart: unless-stopped
+    env_file: ../server/.env        # clé ElevenLabs + voix (jamais dans Git)
+    environment:
+      PORT: "3001"
+    volumes:
+      - tts_cache:/app/server/cache # voix avec prénoms déjà générées : gardées entre deux mises à jour
+    networks: [standardiste_web]
+
+volumes:
+  tts_cache:
+
+networks:
+  standardiste_web:
+    external: true
