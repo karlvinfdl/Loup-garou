@@ -57,3 +57,16 @@ function adoptSpeakerLink(): void {
   history.replaceState(null, '', `/play/${code}`);
 }
 adoptSpeakerLink();
+
+/**
+ * QR code d'une autre partie (/join/CODE) : on oublie la place gardée dans l'ancienne,
+ * sinon le téléphone y retournerait au lieu de rejoindre la nouvelle.
+ * Même code : on garde la place (le joueur revient simplement dans sa partie).
+ */
+function forgetOtherGame(): void {
+  const match = /^\/join\/([A-Za-z]{4})\/?$/.exec(location.pathname);
+  if (!match) return;
+  const saved = loadSession();
+  if (saved && saved.code.toUpperCase() !== match[1]!.toUpperCase()) clearSession();
+}
+forgetOtherGame();
