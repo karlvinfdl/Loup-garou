@@ -32,14 +32,22 @@ describe('narrateur', () => {
     const clock = new Clock();
     const e = newGame(5);
     e.start(clock.now);
-    const [intro] = e.takeCues();
-    expect(intro).toMatchObject({ audioId: 'intro', text: expect.stringContaining('Bienvenue au village') });
+    const [first] = e.takeCues();
+    expect(first).toMatchObject({ audioId: 'prologue_1', text: expect.stringContaining('Il était une fois') });
 
-    e.narrationEnded(intro!.seq - 1, clock.now);
+    e.narrationEnded(first!.seq - 1, clock.now);
     expect(e.snapshot.phase.stage).toBe('intro');
     e.advance(clock.add(SETTINGS.narrationTimeoutMs - 1));
-    expect(e.snapshot.phase.stage).toBe('intro');
+    expect(e.takeCues()).toEqual([]);
     e.advance(clock.add(1));
+    // L'histoire continue : les loups hurlent au loin, puis « Bienvenue à Brumeval », puis les cartes.
+    expect(e.takeCues()).toMatchObject([{ audioId: 'prologue_2', sfx: 'howl' }]);
+    for (const id of ['prologue_3', 'intro']) {
+      expect(e.snapshot.phase.stage).toBe('intro');
+      e.advance(clock.add(SETTINGS.narrationTimeoutMs));
+      expect(e.takeCues()).toMatchObject([{ audioId: id }]);
+    }
+    e.advance(clock.add(SETTINGS.narrationTimeoutMs));
     expect(e.snapshot.phase).toMatchObject({ name: 'reveal', stage: 'open' });
   });
 

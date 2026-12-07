@@ -1291,3 +1291,85 @@ h2::after {
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* ---------- Prologue : l'histoire du village au début de la partie ---------- */
+.prologue {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1.5rem max(3rem, env(safe-area-inset-bottom));
+  background: var(--night);
+  overflow: hidden;
+  animation: rise 1.2s ease-out both;
+}
+
+.prologue-layer {
+  position: absolute;
+  inset: -4%;
+  background-position: center;
+  background-size: cover;
+  animation: prologue-drift 40s ease-in-out forwards;
+}
+
+/* La vallée paisible glisse lentement vers la nuit. */
+.prologue-layer.night {
+  opacity: 0;
+  animation:
+    prologue-drift 40s ease-in-out forwards,
+    prologue-dusk 6s ease-in-out 14s forwards;
+}
+
+.prologue::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(13, 17, 21, 0.92) 0%, rgba(13, 17, 21, 0.2) 45%, transparent 70%);
+}
+
+.prologue-caption {
+  position: relative;
+  z-index: 1;
+  max-width: 34rem;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 5.5vw, 2.4rem);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--moon);
+  text-shadow: 0 0 24px rgba(227, 133, 58, 0.3), 0 3px 8px rgba(0, 0, 0, 0.85);
+  animation: rise 1.4s ease-out 0.6s both;
+}
+
+/* Sur l'écran du narrateur, « Activer le son » et « Pause » restent accessibles. */
+.unlock,
+.pause-toggle {
+  position: relative;
+  z-index: 35;
+}
+
+@keyframes prologue-drift {
+  from {
+    transform: scale(1.12) translateY(2%);
+  }
+  to {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes prologue-dusk {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prologue-layer {
+    animation: none;
+  }
+  .prologue-layer.night {
+    animation: prologue-dusk 1s linear 14s forwards;
+  }
+}

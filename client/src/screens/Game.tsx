@@ -9,6 +9,7 @@ import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
+import { Prologue } from '../components/Prologue';
 import { useWakeLock } from '../lib/wakeLock';
 import { PauseBanner } from '../components/Pause';
 import { PHASE_LABELS } from '../lib/labels';
@@ -69,6 +70,7 @@ export function Game({ room }: { room: RoomState }) {
   return (
     <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}${glow ? ' my-turn' : ''}${view.paused ? ' is-paused' : ''}`} style={style}>
       <SceneReveal phase={phase} winner={view.winner} />
+      <Prologue view={view} />
       <PauseBanner view={view} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}

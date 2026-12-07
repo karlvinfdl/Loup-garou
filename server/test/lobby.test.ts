@@ -69,7 +69,7 @@ describe('création et salle d’attente', () => {
     const roles = engine.snapshot.players.map((p) => p.role).sort();
     expect(roles).toEqual(['loup', 'sorciere', 'villageois', 'villageois', 'villageois', 'voyante']);
     expect(engine.snapshot.phase).toMatchObject({ name: 'reveal', stage: 'intro' });
-    expect(engine.takeCues().map((c) => c.audioId)).toEqual(['intro']);
+    expect(engine.takeCues().map((c) => c.audioId)).toEqual(['prologue_1']);
     expect(engine.join('late', 'Retard')).toMatchObject({ ok: false, error: 'notInLobby' });
   });
 

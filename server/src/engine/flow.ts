@@ -156,7 +156,17 @@ function run(tx: Tx, next: Next): void {
 
 export function startReveal(tx: Tx): void {
   setPhase(tx, 'reveal', 'intro');
-  say(tx, [{ audioId: 'intro' }], 'revealCheck');
+  // Petite mise en scène : la vallée paisible, les loups au loin, puis la découverte des cartes.
+  say(
+    tx,
+    [
+      { audioId: 'prologue_1', ambient: 'amb_day' },
+      { audioId: 'prologue_2', sfx: 'howl', ambient: 'amb_night' },
+      { audioId: 'prologue_3' },
+      { audioId: 'intro', ambient: null },
+    ],
+    'revealCheck',
+  );
 }
 
 /** La nuit commence quand l'intro est finie ET que tout le monde a vu sa carte. */

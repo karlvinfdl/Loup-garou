@@ -5,7 +5,12 @@
 import type { RoleId } from './types';
 
 export const NARRATION = {
-  intro: 'Bienvenue au village. Chacun va découvrir sa carte en secret. Ne montrez votre écran à personne.',
+  prologue_1:
+    'Il était une fois, au creux d’une vallée paisible, un petit village. Le soir, les cheminées fumaient, les enfants jouaient sur la place, et chacun dormait sur ses deux oreilles.',
+  prologue_2:
+    'Mais depuis quelques nuits, des hurlements montent de la forêt. Et certains villageois ne sont plus tout à fait ce qu’ils prétendent être.',
+  prologue_3: 'Bienvenue à Brumeval. La partie commence. Préparez-vous.',
+  intro: 'Chacun va découvrir sa carte en secret. Ne montrez votre écran à personne.',
   night_1: 'La nuit tombe sur le village. Tout le monde ferme les yeux.',
   night_2: 'Le soleil disparaît derrière la forêt. Le village s’endort.',
   night_3: 'Une nouvelle nuit commence. Fermez les yeux.',

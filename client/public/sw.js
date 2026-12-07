@@ -3,7 +3,7 @@
 // Ne touche jamais au temps réel (/socket.io) ni à l'API (/api).
 
 // Changer ce numéro dès qu'une image ou un son est remplacé sous le même nom : les téléphones repartent à neuf.
-const CACHE = 'lg-media-v3';
+const CACHE = 'lg-media-v4';
 const MEDIA = /^\/(cards|items|bg|audio|sfx|assets)\//;
 
 self.addEventListener('install', () => self.skipWaiting());

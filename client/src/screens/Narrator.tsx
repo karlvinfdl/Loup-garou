@@ -11,6 +11,7 @@ import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor, LOGO } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
+import { Prologue } from '../components/Prologue';
 import { useWakeLock } from '../lib/wakeLock';
 import { PauseBanner, PauseButton } from '../components/Pause';
 import { PHASE_LABELS } from '../lib/labels';
@@ -138,6 +139,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
         </header>
       )}
       <SceneReveal phase={phase} winner={view.winner} />
+      <Prologue view={view} caption={text} />
       <UnlockSound />
       <PauseBanner view={view} />
       <PauseButton view={view} />
