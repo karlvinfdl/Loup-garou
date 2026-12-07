@@ -68,6 +68,8 @@ export interface NarrationCue {
   audioId?: NarrationId;
   ttsText?: string;
   sfx?: SfxId;
+  /** Bruitage joué juste après la voix (ex. applaudissements quand un loup meurt). */
+  sfxAfter?: SfxId;
   /** Ambiance à lancer (null = couper). Absent = ne rien changer. */
   ambient?: AmbientId | null;
 }

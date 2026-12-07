@@ -120,6 +120,10 @@ class Speaker {
     } finally {
       this.duck(false);
     }
+    if (cue.sfxAfter && this.settingsValue.sfxOn) {
+      const seconds = await this.playSfx(cue.sfxAfter);
+      await sleep(Math.min(seconds * 1000, MAX_SFX_WAIT_MS));
+    }
   }
 
   /** Coupe tout (fin de partie, son transféré ailleurs). */

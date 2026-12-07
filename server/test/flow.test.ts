@@ -150,7 +150,7 @@ describe('nuit', () => {
     expect(after).toMatchObject({ alive: false, role: 'villageois' });
   });
 
-  it('à l’aube : le coq, l’ambiance de jour, puis une cloche et une annonce par mort', () => {
+  it('à l’aube : le coq, l’ambiance de jour, puis des pleurs et une annonce par mort', () => {
     const clock = new Clock();
     const e = newGame(6);
     startToNight(e, clock);
@@ -162,10 +162,27 @@ describe('nuit', () => {
     settle(e, clock);
     const cues = e.takeCues();
     expect(cues.find((c) => c.audioId?.startsWith('day_'))).toMatchObject({ sfx: 'rooster', ambient: 'amb_day' });
-    expect(cues.filter((c) => c.sfx === 'bell').map((c) => c.ttsText)).toEqual([
+    expect(cues.filter((c) => c.sfx === 'cry' && !c.sfxAfter).map((c) => c.ttsText)).toEqual([
       `${v1!.name} a été retrouvé mort ce matin. C’était un villageois.`,
       `${v2!.name} a été retrouvé mort ce matin. C’était un villageois.`,
     ]);
+  });
+
+  it('un loup empoisonné : cloche, annonce, puis le village applaudit', () => {
+    const clock = new Clock();
+    const e = newGame(6);
+    startToNight(e, clock);
+    const [v1] = villagers(e);
+    const wolf = one(e, 'loup');
+    wolvesKill(e, clock, v1!.id);
+    seerSkip(e, clock);
+    e.takeCues();
+    e.submitAction(one(e, 'sorciere').id, { type: 'witch.decide', save: false, poison: wolf.id }, clock.now);
+    settle(e, clock);
+    const cues = e.takeCues();
+    expect(cues.find((c) => c.ttsText?.startsWith(wolf.name))).toMatchObject({ sfx: 'bell', sfxAfter: 'cheer' });
+    expect(cues.find((c) => c.ttsText?.startsWith(v1!.name))).toMatchObject({ sfx: 'cry' });
+    expect(cues.find((c) => c.ttsText?.startsWith(v1!.name))?.sfxAfter).toBeUndefined();
   });
 
   it('nuit sans mort : « Personne n’est mort »', () => {

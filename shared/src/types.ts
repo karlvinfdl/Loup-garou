@@ -38,7 +38,12 @@ export type SfxId =
   | 'drumroll'
   | 'card'
   | 'village_win'
-  | 'wolves_win';
+  | 'wolves_win'
+  | 'cry'
+  | 'cheer'
+  | 'cupid'
+  | 'guardian'
+  | 'raven';
 
 export type AmbientId = 'amb_night' | 'amb_day';
 

@@ -23,7 +23,7 @@ const targetsFor = (ctx: RoleCtx, me: PlayerId) =>
 export const ravenStep: NightStepDef = {
   id: RAVEN_STEP,
   order: 70,
-  intro: () => ({ audioId: 'raven' }),
+  intro: () => ({ audioId: 'raven', sfx: 'raven' }),
   outro: () => ({ audioId: 'raven_end' }),
   canAct: (ctx) => ravens(ctx).length > 0,
   actors: (ctx) => ravens(ctx).map((p) => p.id),

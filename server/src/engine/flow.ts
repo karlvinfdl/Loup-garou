@@ -19,6 +19,7 @@ import {
   type PlayerState,
   type RoleDef,
   type RoleId,
+  type SfxId,
   type Stage,
   type WinConditionDef,
   type Winner,
@@ -292,6 +293,15 @@ const DEATH_TEXT: Record<DeathCause, (name: string, role: RoleId) => string> = {
 };
 
 const SHOT_CAUSES: ReadonlyArray<DeathCause> = ['hunter', 'gun'];
+/** Morts découvertes au petit matin : le village pleure (sauf si c'était un loup). */
+const NIGHT_CAUSES: ReadonlyArray<DeathCause> = ['wolves', 'poison', 'white_wolf', 'trap'];
+
+/** Bruitages d'une annonce de mort : un loup qui tombe est acclamé, une victime de la nuit pleurée. */
+function deathSounds(cause: DeathCause, role: RoleId): Pick<Line, 'sfx' | 'sfxAfter'> {
+  const wolf = getRole(role).camp === 'loups' || role === 'loup-blanc';
+  const sfx: SfxId = SHOT_CAUSES.includes(cause) ? 'gunshot' : !wolf && NIGHT_CAUSES.includes(cause) ? 'cry' : 'bell';
+  return wolf ? { sfx, sfxAfter: 'cheer' } : { sfx };
+}
 
 /**
  * Tue les joueurs et prépare les annonces (une cloche par mort), avec les morts en chaîne
@@ -308,7 +318,7 @@ export function killPlayers(tx: Tx, deaths: ReadonlyArray<Death>): Line[] {
     p.alive = false;
     p.death = { cause: death.cause, night: nightNumber(tx), announced: false };
     lines.push({
-      sfx: SHOT_CAUSES.includes(death.cause) ? 'gunshot' : 'bell',
+      ...deathSounds(death.cause, role),
       ttsText: death.text ?? DEATH_TEXT[death.cause](p.name, role),
       reveals: p.id,
     });

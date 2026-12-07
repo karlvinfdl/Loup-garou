@@ -29,6 +29,7 @@ export interface Line {
   audioId?: NarrationId;
   ttsText?: string;
   sfx?: SfxId;
+  sfxAfter?: SfxId;
   ambient?: AmbientId | null;
   /** Joueur dont la mort devient publique quand cette réplique est jouée. */
   reveals?: string;
@@ -87,6 +88,7 @@ export function toCue(tx: Tx, line: Line): NarrationCue {
   if (line.audioId !== undefined) cue.audioId = line.audioId;
   if (line.ttsText !== undefined) cue.ttsText = line.ttsText;
   if (line.sfx !== undefined) cue.sfx = line.sfx;
+  if (line.sfxAfter !== undefined) cue.sfxAfter = line.sfxAfter;
   if (line.ambient !== undefined) cue.ambient = line.ambient;
   if (line.reveals !== undefined) tx.s.pendingReveals[cue.seq] = line.reveals;
   return cue;

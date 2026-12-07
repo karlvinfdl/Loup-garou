@@ -1158,3 +1158,100 @@ h2::after {
     var(--bg, none) center / cover no-repeat,
     #07090b;
 }
+
+/* ---------- Paupières : les yeux se ferment la nuit, s'ouvrent au matin ---------- */
+.lid {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 0;
+  background: #000;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lid.top {
+  top: 0;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  box-shadow: 0 10px 40px 20px #000;
+}
+
+.lid.bottom {
+  bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  box-shadow: 0 -10px 40px 20px #000;
+}
+
+.scene-night .lid {
+  animation: lids-close 5s ease-in-out forwards;
+}
+
+.scene-dawn .lid {
+  animation: lids-open 5s ease-in-out forwards;
+}
+
+/* La légende passe au-dessus des paupières, puis s'éteint avec elles la nuit. */
+.scene-caption {
+  z-index: 2;
+}
+
+.scene-night .scene-caption {
+  animation:
+    rise 1.2s ease-out 0.4s both,
+    fade-out 0.8s ease-in 3.4s forwards;
+}
+
+@keyframes lids-close {
+  0%,
+  25% {
+    height: 0;
+  }
+  50% {
+    height: 30%;
+  }
+  58% {
+    height: 24%;
+  }
+  78%,
+  100% {
+    height: 56%;
+  }
+}
+
+@keyframes lids-open {
+  0%,
+  12% {
+    height: 56%;
+  }
+  30% {
+    height: 34%;
+  }
+  38% {
+    height: 56%;
+  }
+  62%,
+  100% {
+    height: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Le matin, le tableau arrive d'un coup (les paupières font le travail). */
+.scene-dawn {
+  animation-name: scene-dawn;
+}
+
+@keyframes scene-dawn {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

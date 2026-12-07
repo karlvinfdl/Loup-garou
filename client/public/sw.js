@@ -2,7 +2,8 @@
 // pour que la partie démarre vite et ne coupe pas si le réseau faiblit.
 // Ne touche jamais au temps réel (/socket.io) ni à l'API (/api).
 
-const CACHE = 'lg-media-v1';
+// Changer ce numéro dès qu'une image ou un son est remplacé sous le même nom : les téléphones repartent à neuf.
+const CACHE = 'lg-media-v2';
 const MEDIA = /^\/(cards|items|bg|audio|sfx|assets)\//;
 
 self.addEventListener('install', () => self.skipWaiting());

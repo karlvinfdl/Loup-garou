@@ -21,7 +21,7 @@ const targets = (ctx: RoleCtx) =>
 export const guardianStep: NightStepDef = {
   id: GUARDIAN_STEP,
   order: 20,
-  intro: () => ({ audioId: 'guardian' }),
+  intro: () => ({ audioId: 'guardian', sfx: 'guardian' }),
   outro: () => ({ audioId: 'guardian_end' }),
   canAct: (ctx) => guardians(ctx).length > 0,
   actors: (ctx) => guardians(ctx).map((p) => p.id),

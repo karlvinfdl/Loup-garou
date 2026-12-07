@@ -18,10 +18,10 @@ const SOUNDS: Record<SfxId, { prompt: string; seconds: number }> = {
   amb_night: { prompt: 'Seamless loop, quiet medieval village at night, crickets, distant owl, soft wind in trees, no music', seconds: 22 },
   amb_day: { prompt: 'Seamless loop, calm medieval village square by day, birds chirping, distant murmurs, light breeze, no music', seconds: 22 },
   snore: { prompt: 'A man snoring softly twice, cozy, close', seconds: 3 },
-  howl: { prompt: 'A lone wolf howling under the full moon, distant echo in a forest', seconds: 4 },
+  howl: { prompt: 'A pack of wolves howling together under the full moon, close and menacing, echo in a dark forest', seconds: 5 },
   growl: { prompt: 'Low menacing wolf growl, close, deep', seconds: 2.5 },
   seer: { prompt: 'Mystical crystal ball shimmer, magical chime, ethereal', seconds: 2.5 },
-  witch: { prompt: 'Bubbling cauldron with a magical potion, small bubbles, eerie', seconds: 3 },
+  witch: { prompt: 'An old wicked witch cackling with evil laughter over a bubbling cauldron, eerie', seconds: 3.5 },
   rooster: { prompt: 'A rooster crowing at dawn in a village, single crow', seconds: 3 },
   bell: { prompt: 'A single deep church bell toll, mournful, reverberating', seconds: 3 },
   reload: { prompt: 'An old hunting rifle being cocked and loaded, metallic clicks', seconds: 2 },
@@ -30,6 +30,11 @@ const SOUNDS: Record<SfxId, { prompt: string; seconds: number }> = {
   card: { prompt: 'A playing card being dealt and flipped on a wooden table, with a tiny magical sparkle', seconds: 1.5 },
   village_win: { prompt: 'Short triumphant medieval fanfare with trumpets and village cheering', seconds: 5 },
   wolves_win: { prompt: 'Ominous dark orchestral hit followed by a pack of wolves howling', seconds: 5 },
+  cry: { prompt: 'Medieval villagers mourning at dawn, a woman sobbing and crying in grief, people weeping softly', seconds: 5 },
+  cheer: { prompt: 'A medieval village crowd cheering and applauding with joy, shouts of relief, clapping', seconds: 4 },
+  cupid: { prompt: 'Soft romantic harp glissando with a gentle heartbeat, magical and tender', seconds: 3 },
+  guardian: { prompt: 'A heavy wooden door bolt sliding shut followed by a deep protective magical hum', seconds: 2.5 },
+  raven: { prompt: 'A raven cawing twice at night with wings flapping, eerie', seconds: 2.5 },
 };
 
 const config = voiceConfig();

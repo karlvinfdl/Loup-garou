@@ -23,7 +23,7 @@ const targets = (ctx: RoleCtx) => ctx.alive().map((p) => p.id);
 export const cupidStep: NightStepDef = {
   id: CUPID_STEP,
   order: 10,
-  intro: () => ({ audioId: 'cupid' }),
+  intro: () => ({ audioId: 'cupid', sfx: 'cupid' }),
   outro: () => [{ audioId: 'cupid_end' }, { audioId: 'lovers' }],
   activeTonight: (ctx) => currentNight(ctx).number === 1,
   canAct: (ctx) => cupids(ctx).length > 0 && targets(ctx).length >= 2,

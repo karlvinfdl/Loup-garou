@@ -1,5 +1,6 @@
 // Tableau plein écran quand la nuit tombe, quand le jour se lève et à la fin :
 // l'illustration apparaît en clair quelques secondes, puis l'interface revient.
+// La nuit, des paupières se ferment sur l'image ; au matin, elles s'ouvrent (avec un clignement).
 
 import { useEffect, useRef, useState } from 'react';
 import type { PhaseName, Winner } from '@lg/shared';
@@ -39,11 +40,17 @@ export function SceneReveal({ phase, winner }: { phase: PhaseName; winner: Winne
   if (!shown) return null;
   return (
     <div
-      className={`scene-reveal ${shown.night ? 'is-night' : 'is-day'}`}
+      className={`scene-reveal scene-${shown.key} ${shown.night ? 'is-night' : 'is-day'}`}
       style={{ backgroundImage: `url(${shown.image})` }}
       onClick={() => setShown(null)}
       role="presentation"
     >
+      {shown.key !== 'end' && (
+        <>
+          <span className="lid top" aria-hidden="true" />
+          <span className="lid bottom" aria-hidden="true" />
+        </>
+      )}
       <p className="scene-caption">{shown.caption}</p>
     </div>
   );

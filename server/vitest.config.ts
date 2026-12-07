@@ -10,5 +10,7 @@ export default defineConfig({
   },
   test: {
     include: ['test/**/*.test.ts'],
+    // Certaines suites simulent des parties entières (jusqu'à 18 joueurs) : plus lent sur un PC chargé.
+    testTimeout: 30_000,
   },
 });

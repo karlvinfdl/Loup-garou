@@ -241,6 +241,12 @@ const SOUNDS: Record<SfxId, Sound | null> = {
     doom(k, t, out);
     return howl(k, t + 0.4, out) + 0.4;
   },
+  // Sans fichier MP3, ces sons-là sont simplement omis (le synthé ne les imite pas bien).
+  cry: null,
+  cheer: null,
+  cupid: null,
+  guardian: null,
+  raven: null,
 };
 
 /** Joue un bruitage synthétisé ; renvoie sa durée utile en secondes (0 si inconnu). */
