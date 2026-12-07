@@ -32,7 +32,7 @@ export function SoundPanel({ code }: { code: string }) {
     const token = roomClient.getSnapshot().session?.token;
     if (!token) return;
     const url = `${location.origin}/speaker/${code}#${token}`;
-    setTransfer(await QRCode.toDataURL(url, { margin: 1, width: 280, color: { dark: '#0d1230', light: '#f6f1e3' } }));
+    setTransfer(await QRCode.toDataURL(url, { margin: 1, width: 280, color: { dark: '#0d1115', light: '#efe6d4' } }));
   };
 
   return (

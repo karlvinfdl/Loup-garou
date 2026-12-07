@@ -42,50 +42,56 @@ const webp = (img: Sharp, path: string) => img.webp({ quality: QUALITY }).toFile
 
 const SYMBOLS: Record<string, string> = {
   // croissant de lune
-  loup: '<path d="M560 420a230 230 0 1 0 0 400a180 180 0 1 1 0-400z" fill="#e0414b"/>',
+  loup: '<path d="M560 420a230 230 0 1 0 0 400a180 180 0 1 1 0-400z" fill="#c63a2e"/>',
   // œil
   voyante:
-    '<path d="M300 620q212-210 424 0q-212 210-424 0z" fill="none" stroke="#f3d36b" stroke-width="22"/><circle cx="512" cy="620" r="70" fill="#f3d36b"/>',
+    '<path d="M300 620q212-210 424 0q-212 210-424 0z" fill="none" stroke="#e3c79a" stroke-width="22"/><circle cx="512" cy="620" r="70" fill="#e3c79a"/>',
   // fiole
   sorciere:
-    '<path d="M462 420h100v120l110 190a60 60 0 0 1-52 90h-216a60 60 0 0 1-52-90l110-190z" fill="none" stroke="#9be08a" stroke-width="22"/><path d="M380 700h264l26 40a40 40 0 0 1-34 60h-248a40 40 0 0 1-34-60z" fill="#9be08a"/>',
+    '<path d="M462 420h100v120l110 190a60 60 0 0 1-52 90h-216a60 60 0 0 1-52-90l110-190z" fill="none" stroke="#8fb08a" stroke-width="22"/><path d="M380 700h264l26 40a40 40 0 0 1-34 60h-248a40 40 0 0 1-34-60z" fill="#8fb08a"/>',
   // viseur
   chasseur:
-    '<circle cx="512" cy="620" r="170" fill="none" stroke="#f3d36b" stroke-width="20"/><path d="M512 400v440M292 620h440" stroke="#f3d36b" stroke-width="16"/>',
+    '<circle cx="512" cy="620" r="170" fill="none" stroke="#e3c79a" stroke-width="20"/><path d="M512 400v440M292 620h440" stroke="#e3c79a" stroke-width="16"/>',
   // maison
-  villageois: '<path d="M322 640l190-170l190 170v200h-380z" fill="#f3d36b"/><rect x="472" y="730" width="80" height="110" fill="#0d1230"/>',
+  villageois: '<path d="M322 640l190-170l190 170v200h-380z" fill="#e3c79a"/><rect x="472" y="730" width="80" height="110" fill="#161d23"/>',
   // motif du dos : lune dans un cercle d'or
   dos:
-    '<circle cx="512" cy="768" r="300" fill="none" stroke="#f3d36b" stroke-width="10"/><circle cx="512" cy="768" r="260" fill="none" stroke="#f3d36b" stroke-width="3"/><path d="M560 600a170 170 0 1 0 0 336a135 135 0 1 1 0-336z" fill="#f3d36b"/>',
+    '<circle cx="512" cy="768" r="300" fill="none" stroke="#e3c79a" stroke-width="10"/><circle cx="512" cy="768" r="260" fill="none" stroke="#e3c79a" stroke-width="3"/><path d="M560 600a170 170 0 1 0 0 336a135 135 0 1 1 0-336z" fill="#e3c79a"/>',
   // bouclier
-  protection: '<path d="M512 250l230 80v190q0 200-230 300q-230-100-230-300v-190z" fill="none" stroke="#9be0e0" stroke-width="26"/>',
+  protection: '<path d="M512 250l230 80v190q0 200-230 300q-230-100-230-300v-190z" fill="none" stroke="#9fb8c4" stroke-width="26"/>',
   // mâchoires de piège
   piege:
-    '<path d="M260 560h504" stroke="#c9c2b0" stroke-width="20"/><path d="M280 560l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120" fill="none" stroke="#c9c2b0" stroke-width="14"/><circle cx="512" cy="620" r="40" fill="#e0414b"/>',
+    '<path d="M260 560h504" stroke="#b8ad98" stroke-width="20"/><path d="M280 560l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120l40-120l40 120" fill="none" stroke="#b8ad98" stroke-width="14"/><circle cx="512" cy="620" r="40" fill="#c63a2e"/>',
   // lune et étoiles (somnambule)
   somnambule:
-    '<path d="M560 320a200 200 0 1 0 0 360a160 160 0 1 1 0-360z" fill="#c9c2ff"/><circle cx="700" cy="330" r="12" fill="#c9c2ff"/><circle cx="760" cy="430" r="8" fill="#c9c2ff"/><circle cx="660" cy="250" r="6" fill="#c9c2ff"/>',
+    '<path d="M560 320a200 200 0 1 0 0 360a160 160 0 1 1 0-360z" fill="#c4ccd6"/><circle cx="700" cy="330" r="12" fill="#c4ccd6"/><circle cx="760" cy="430" r="8" fill="#c4ccd6"/><circle cx="660" cy="250" r="6" fill="#c4ccd6"/>',
 };
 
 function placeholderSvg(name: string, width: number, height: number): Buffer {
   const wolf = WOLF_CAMP.has(name);
-  const top = wolf ? '#3a0f1a' : '#1c2550';
+  const top = wolf ? '#4a1812' : '#2c3944';
   const symbol = SYMBOLS[name] ?? SYMBOLS.dos!;
   // Les symboles sont dessinés pour 1024 × 1536 (cartes) ; on les recentre pour les carrés.
   const shift = height === width ? -100 : 0;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
     <radialGradient id="g" cx="50%" cy="40%" r="70%">
-      <stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="#05070f"/>
+      <stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="#0b0e11"/>
     </radialGradient>
     <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0.6" stop-color="#05070f" stop-opacity="0"/><stop offset="1" stop-color="#05070f" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#0b0e11" stop-opacity="0"/><stop offset="1" stop-color="#0b0e11" stop-opacity="0.95"/>
     </linearGradient>
+    <radialGradient id="f" cx="50%" cy="100%" r="60%">
+      <stop offset="0" stop-color="#e3853a" stop-opacity="0.22"/><stop offset="1" stop-color="#e3853a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0.18 0"/></filter>
   </defs>
   <rect width="100%" height="100%" fill="url(#g)"/>
+  <rect width="100%" height="100%" fill="url(#f)"/>
   <g transform="translate(${(width - 1024) / 2} ${shift})" opacity="0.9">${symbol}</g>
   <rect width="100%" height="100%" fill="url(#b)"/>
-  <rect x="18" y="18" width="${width - 36}" height="${height - 36}" rx="28" fill="none" stroke="#f3d36b" stroke-opacity="0.35" stroke-width="4"/>
+  <rect width="100%" height="100%" filter="url(#n)"/>
+  <rect x="18" y="18" width="${width - 36}" height="${height - 36}" rx="14" fill="none" stroke="#e3c79a" stroke-opacity="0.25" stroke-width="3"/>
 </svg>`);
 }
 
@@ -156,15 +162,16 @@ async function backgrounds(): Promise<string[]> {
   if (!tall) missing.push('bg/groupe (vertical)');
   if (groupe) await webp(groupe, out('bg', 'groupe.webp'));
 
-  // Fonds : fournis, sinon dérivés de l'illustration de groupe (flou, teinté, assombri).
-  const tints: Record<string, { r: number; g: number; b: number; brightness: number }> = {
-    accueil: { r: 40, g: 50, b: 110, brightness: 0.7 },
-    nuit: { r: 20, g: 30, b: 90, brightness: 0.45 },
-    jour: { r: 140, g: 100, b: 60, brightness: 0.75 },
-    'victoire-village': { r: 200, g: 160, b: 80, brightness: 0.9 },
-    'victoire-loups': { r: 120, g: 20, b: 30, brightness: 0.6 },
+  // Fonds : fournis, sinon un cadrage net de l'illustration de groupe, à peine retouché
+  // (la nuit côté loup et plus froide, le jour autour du feu, la victoire du village côté chasseur).
+  const crops: Record<string, { position: string; brightness: number; saturation: number }> = {
+    accueil: { position: 'centre', brightness: 1, saturation: 1 },
+    nuit: { position: 'left', brightness: 0.75, saturation: 0.7 },
+    jour: { position: 'centre', brightness: 1.05, saturation: 1.1 },
+    'victoire-village': { position: 'right', brightness: 1, saturation: 1 },
+    'victoire-loups': { position: 'left', brightness: 0.8, saturation: 1 },
   };
-  for (const [name, tint] of Object.entries(tints)) {
+  for (const [name, crop] of Object.entries(crops)) {
     const file = src('bg', `${name}.png`) ?? src('bg', `${name}.jpg`);
     const target = out('bg', `${name}.webp`);
     if (file) {
@@ -175,10 +182,8 @@ async function backgrounds(): Promise<string[]> {
     if (!wide) continue;
     await webp(
       sharp(wide)
-        .resize(BG.width, BG.height, { fit: 'cover' })
-        .blur(name === 'accueil' ? 2 : 14)
-        .modulate({ brightness: tint.brightness })
-        .tint({ r: tint.r, g: tint.g, b: tint.b }),
+        .resize(BG.width, BG.height, { fit: 'cover', position: crop.position })
+        .modulate({ brightness: crop.brightness, saturation: crop.saturation }),
       target,
     );
   }
@@ -223,11 +228,11 @@ async function logo(): Promise<string[]> {
   const transparent = await cut.png().toBuffer();
   await sharp(transparent).resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(out('logo.png'));
 
-  // Icônes : le logo sur fond indigo (lisible sur tous les écrans d'accueil), avec une marge de sécurité.
+  // Icônes : le logo sur fond charbon (lisible sur tous les écrans d'accueil), avec une marge de sécurité.
   for (const size of [192, 512]) {
     const inner = Math.round(size * 0.78);
     const icon = await sharp(transparent).resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).toBuffer();
-    await sharp({ create: { width: size, height: size, channels: 4, background: '#0d1230' } })
+    await sharp({ create: { width: size, height: size, channels: 4, background: '#0d1115' } })
       .composite([{ input: icon, gravity: 'centre' }])
       .png()
       .toFile(out(`icon-${size}.png`));

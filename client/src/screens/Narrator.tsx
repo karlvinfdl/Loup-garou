@@ -21,7 +21,7 @@ function useQrCode(url: string): string | null {
   const [image, setImage] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    QRCode.toDataURL(url, { margin: 1, width: 320, color: { dark: '#0d1230', light: '#f6f1e3' } })
+    QRCode.toDataURL(url, { margin: 1, width: 320, color: { dark: '#0d1115', light: '#efe6d4' } })
       .then((data) => alive && setImage(data))
       .catch(() => alive && setImage(null));
     return () => {

@@ -40,19 +40,19 @@ async function drawCard(role: RoleId, name: string, playerId: PlayerId, result: 
 
   ctx.drawImage(await loadImage(roleImage(role, playerId)), 0, 0, WIDTH, HEIGHT);
   const shade = ctx.createLinearGradient(0, HEIGHT * 0.55, 0, HEIGHT);
-  shade.addColorStop(0, 'rgba(5,7,15,0)');
-  shade.addColorStop(1, 'rgba(5,7,15,0.95)');
+  shade.addColorStop(0, 'rgba(8,10,12,0)');
+  shade.addColorStop(1, 'rgba(8,10,12,0.95)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f3d36b';
-  ctx.font = '800 120px "Grenze Gotisch", Georgia, serif';
+  ctx.fillStyle = '#ecd9b0';
+  ctx.font = '120px "IM Fell English SC", Georgia, serif';
   ctx.fillText(name, WIDTH / 2, HEIGHT - 250, WIDTH - 80);
-  ctx.fillStyle = '#f6f1e3';
-  ctx.font = '700 56px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = '#efe6d4';
+  ctx.font = '700 56px "Alegreya Sans", system-ui, sans-serif';
   ctx.fillText(result, WIDTH / 2, HEIGHT - 160, WIDTH - 80);
-  ctx.strokeStyle = 'rgba(243,211,107,0.6)';
+  ctx.strokeStyle = 'rgba(227,133,58,0.6)';
   ctx.lineWidth = 6;
   ctx.strokeRect(24, 24, WIDTH - 48, HEIGHT - 48);
 
