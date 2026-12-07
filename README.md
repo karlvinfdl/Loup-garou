@@ -92,18 +92,23 @@ Le serveur Express sert à la fois le client compilé, Socket.io et `/api`.
 - **Mémoire :** les parties vivent en mémoire. Il faut donc une seule instance, sans mise en veille pendant une partie.
 - **HTTPS :** obligatoire pour la vibration, l'installation sur l'écran d'accueil et le son sur iPhone.
 
-### Sur le serveur toujours-joignable (Docker + Caddy)
+### Sur Render (offre gratuite)
 
-Le jeu tourne à côté de standardiste-ia, à l'adresse **loup-garou.toujours-joignable.fr**. Le Caddy de standardiste-ia reçoit les visiteurs et les envoie au conteneur `loup-garou` par le réseau Docker `standardiste_web`.
+Le fichier `render.yaml` décrit le service : construit avec le `Dockerfile`, à Francfort, offre gratuite.
 
-1. **DNS :** ajouter un enregistrement A `loup-garou` vers l'adresse IP du serveur.
-2. **Code :** copier ce dépôt sur le serveur (`git clone` la première fois, `git pull` ensuite).
-3. **Secret :** copier `server/.env` à la main avec `scp` (il n'est jamais dans Git).
-4. **Lancer le jeu :** `docker compose -f deploy/docker-compose.yml up -d --build`
-5. **Caddy :** dans standardiste-ia, `git pull` puis `docker compose -f infra/docker-compose.yml up -d caddy`, pour relire le Caddyfile.
-6. **Vérifier :** `curl https://loup-garou.toujours-joignable.fr/api/health`
+1. Pousser ce dépôt sur GitHub.
+2. Sur render.com : **New → Blueprint**, choisir le dépôt.
+3. Saisir `ELEVENLABS_API_KEY` quand Render la demande (elle ne va jamais dans Git).
+4. Vérifier : `https://<adresse-render>/api/health` répond `{"ok":true}`.
 
-Pour mettre à jour : `git pull`, puis refaire l'étape 4. Les parties en cours sont perdues pendant le redémarrage.
+À chaque `git push`, Render remet le jeu à jour tout seul. Les parties en cours sont alors perdues.
+
+Limites de l'offre gratuite :
+- Le service s'endort après 15 minutes sans visite. La première ouverture prend ensuite environ une minute : ouvrir le lien un peu avant de jouer.
+- Pendant une partie, les échanges avec les téléphones le gardent réveillé.
+- Render peut redémarrer le service à tout moment, ce qui coupe la partie en cours. C'est rare.
+
+`deploy/docker-compose.yml` reste disponible pour un serveur Docker avec Caddy, sur le réseau `standardiste_web`.
 
 ## Disque exFAT (D:)
 
