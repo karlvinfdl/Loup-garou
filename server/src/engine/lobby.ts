@@ -70,6 +70,7 @@ export function createState(code: string): GameState {
     pendingReveals: {},
     seq: 0,
     subtitle: null,
+    lastLines: {},
     winner: null,
   };
 }

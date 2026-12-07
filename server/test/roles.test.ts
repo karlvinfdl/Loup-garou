@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lineBase } from '@lg/shared';
 import type { GameEngine } from '../src/engine/GameEngine';
 import {
   Clock,
@@ -202,7 +203,7 @@ describe('sorcière', () => {
     wolvesKill(e, clock, v3.id);
     seerSkip(e, clock);
     // Plus de potions : « La sorcière se réveille » est quand même dit, puis l'attente anti-triche.
-    const audio = e.takeCues().map((c) => c.audioId);
+    const audio = e.takeCues().map((c) => c.audioId && lineBase(c.audioId));
     expect(audio).toContain('witch');
     expect(audio).toContain('witch_end');
     expect(e.snapshot.phase.name).toBe('debate');
@@ -247,8 +248,9 @@ describe('chasseur', () => {
     seerSkip(e, clock);
     witchPass(e, clock);
     const cues = e.takeCues();
-    expect(cues.map((c) => c.ttsText)).toContain(`${hunter.name} a été retrouvé mort ce matin. C’était le chasseur.`);
-    expect(cues.at(-1)).toMatchObject({ audioId: 'hunter', sfx: 'reload' });
+    expect(cues.some((c) => c.ttsText?.includes(hunter.name) && c.ttsText.endsWith('C’était le chasseur.'))).toBe(true);
+    expect(cues.at(-1)).toMatchObject({ sfx: 'reload' });
+    expect(lineBase(cues.at(-1)!.audioId!)).toBe('hunter');
     expect(e.snapshot.phase).toMatchObject({ name: 'hunter', stage: 'open', actor: hunter.id });
     expect(e.viewFor(hunter.id, clock.now).me?.mustShoot).toBe(true);
 

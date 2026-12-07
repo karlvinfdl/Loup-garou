@@ -8,8 +8,11 @@ export interface VoiceConfig {
   modelId: string;
 }
 
-/** Voix d'un conteur : posée, expressive sans en faire trop. */
-export const VOICE_SETTINGS = { stability: 0.5, similarity_boost: 0.8, style: 0.3 } as const;
+/**
+ * Voix d'un conteur qui joue son histoire : moins de stabilité et plus de style donnent
+ * des intonations qui changent d'une phrase à l'autre (mystère, tension, soulagement).
+ */
+export const VOICE_SETTINGS = { stability: 0.38, similarity_boost: 0.8, style: 0.55, use_speaker_boost: true } as const;
 const API = 'https://api.elevenlabs.io/v1';
 const OUTPUT_FORMAT = 'mp3_44100_128';
 
@@ -21,9 +24,10 @@ export function voiceConfig(env: NodeJS.ProcessEnv = process.env): VoiceConfig |
   return { apiKey, voiceId, modelId: env.ELEVENLABS_MODEL_ID?.trim() || 'eleven_multilingual_v2' };
 }
 
-/** Empreinte du texte + voix + modèle : même empreinte = même fichier son. */
+/** Empreinte du texte + voix + modèle + réglages : même empreinte = même fichier son. */
 export function voiceHash(config: VoiceConfig, text: string): string {
-  return createHash('sha256').update(`${config.voiceId}\n${config.modelId}\n${text}`).digest('hex');
+  const settings = JSON.stringify(VOICE_SETTINGS);
+  return createHash('sha256').update(`${config.voiceId}\n${config.modelId}\n${settings}\n${text}`).digest('hex');
 }
 
 export type Synthesize = (config: VoiceConfig, text: string) => Promise<Buffer>;

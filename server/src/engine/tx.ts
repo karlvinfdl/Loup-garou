@@ -6,6 +6,8 @@ import {
   LOVERS_KEY,
   NARRATION,
   ROLE_REGISTRY,
+  lineBase,
+  lineVariants,
   type AmbientId,
   type CardId,
   type GameState,
@@ -81,11 +83,26 @@ export function makeCtx(tx: Tx): RoleCtx {
   };
 }
 
+/**
+ * Choisit une variante de la réplique (« wolves », « wolves__2 »…), jamais la même que la dernière fois.
+ * Le choix dépend du numéro de réplique, pas du hasard de la partie : les tirages des rôles ne bougent pas.
+ */
+function vary(tx: Tx, id: NarrationId): NarrationId {
+  const all = lineVariants(id);
+  if (all.length < 2) return id;
+  const base = lineBase(id);
+  const fresh = all.filter((v) => v !== tx.s.lastLines[base]);
+  const pick = fresh[(tx.s.seq * 7) % fresh.length]!;
+  tx.s.lastLines = { ...tx.s.lastLines, [base]: pick };
+  return pick;
+}
+
 export function toCue(tx: Tx, line: Line): NarrationCue {
   tx.s.seq += 1;
-  const text = line.ttsText ?? (line.audioId ? NARRATION[line.audioId] : '');
+  const audioId = line.audioId === undefined ? undefined : vary(tx, line.audioId);
+  const text = line.ttsText ?? (audioId ? NARRATION[audioId] : '');
   const cue: NarrationCue = { seq: tx.s.seq, text };
-  if (line.audioId !== undefined) cue.audioId = line.audioId;
+  if (audioId !== undefined) cue.audioId = audioId;
   if (line.ttsText !== undefined) cue.ttsText = line.ttsText;
   if (line.sfx !== undefined) cue.sfx = line.sfx;
   if (line.sfxAfter !== undefined) cue.sfxAfter = line.sfxAfter;

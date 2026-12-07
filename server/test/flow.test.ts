@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SETTINGS, pickRandom, seededRng, type Action } from '@lg/shared';
+import { SETTINGS, lineBase, pickRandom, seededRng, type Action } from '@lg/shared';
 import type { GameEngine } from '../src/engine/GameEngine';
 import {
   Clock,
@@ -185,10 +185,13 @@ describe('nuit', () => {
     settle(e, clock);
     const cues = e.takeCues();
     expect(cues.find((c) => c.audioId?.startsWith('day_'))).toMatchObject({ sfx: 'rooster', ambient: 'amb_day' });
-    expect(cues.filter((c) => c.sfx === 'cry' && !c.sfxAfter).map((c) => c.ttsText)).toEqual([
-      `${v1!.name} a été retrouvé mort ce matin. C’était un villageois.`,
-      `${v2!.name} a été retrouvé mort ce matin. C’était un villageois.`,
-    ]);
+    const said = cues.filter((c) => c.sfx === 'cry' && !c.sfxAfter).map((c) => c.ttsText ?? '');
+    expect(said).toHaveLength(2);
+    expect(said[0]).toContain(v1!.name);
+    expect(said[1]).toContain(v2!.name);
+    // Deux annonces le même matin : deux tournures différentes.
+    expect(said[0]!.replace(v1!.name, 'X')).not.toBe(said[1]!.replace(v2!.name, 'X'));
+    for (const text of said) expect(text.endsWith('C’était un villageois.')).toBe(true);
   });
 
   it('un loup empoisonné : cloche, annonce, puis le village applaudit', () => {
@@ -203,9 +206,9 @@ describe('nuit', () => {
     e.submitAction(one(e, 'sorciere').id, { type: 'witch.decide', save: false, poison: wolf.id }, clock.now);
     settle(e, clock);
     const cues = e.takeCues();
-    expect(cues.find((c) => c.ttsText?.startsWith(wolf.name))).toMatchObject({ sfx: 'bell', sfxAfter: 'cheer' });
-    expect(cues.find((c) => c.ttsText?.startsWith(v1!.name))).toMatchObject({ sfx: 'cry' });
-    expect(cues.find((c) => c.ttsText?.startsWith(v1!.name))?.sfxAfter).toBeUndefined();
+    expect(cues.find((c) => c.ttsText?.includes(wolf.name))).toMatchObject({ sfx: 'bell', sfxAfter: 'cheer' });
+    expect(cues.find((c) => c.ttsText?.includes(v1!.name))).toMatchObject({ sfx: 'cry' });
+    expect(cues.find((c) => c.ttsText?.includes(v1!.name))?.sfxAfter).toBeUndefined();
   });
 
   it('nuit sans mort : « Personne n’est mort »', () => {
@@ -215,7 +218,7 @@ describe('nuit', () => {
     e.takeCues();
     quietNight(e, clock);
     const audio = e.takeCues().map((c) => c.audioId);
-    expect(audio.some((a) => a === 'no_death_1' || a === 'no_death_2')).toBe(true);
+    expect(audio.some((a) => a?.startsWith('no_death_'))).toBe(true);
   });
 });
 
@@ -236,10 +239,12 @@ describe('débat', () => {
     expect(e.takeCues()).toEqual([]);
     e.advance(clock.add(1_000));
     e.advance(clock.add(1_000));
-    expect(e.takeCues().map((c) => c.audioId)).toEqual(['debate_30']);
+    expect(e.takeCues().map((c) => lineBase(c.audioId!))).toEqual(['debate_30']);
     e.advance(clock.add(29_000));
     expect(e.snapshot.phase).toMatchObject({ name: 'vote', stage: 'intro' });
-    expect(e.takeCues()[0]).toMatchObject({ audioId: 'vote', sfx: 'drumroll' });
+    const vote = e.takeCues()[0]!;
+    expect(lineBase(vote.audioId!)).toBe('vote');
+    expect(vote.sfx).toBe('drumroll');
   });
 
   it('le narrateur peut ajouter 30 s ou passer au vote', () => {
@@ -269,9 +274,8 @@ describe('vote', () => {
     everyoneVotes(e, clock, target.id);
     expect(e.snapshot.players.find((p) => p.id === target.id)?.alive).toBe(false);
     expect(e.snapshot.lastVote?.eliminated).toBe(target.id);
-    expect(e.takeCues().map((c) => c.ttsText)).toContain(
-      `Le village a décidé d’éliminer ${target.name}. C’était un villageois.`,
-    );
+    const said = e.takeCues().map((c) => c.ttsText ?? '');
+    expect(said.some((t) => t.includes(target.name) && t.endsWith('C’était un villageois.'))).toBe(true);
     expect(e.snapshot.phase.name).toBe('night');
   });
 
@@ -283,7 +287,7 @@ describe('vote', () => {
       const target = i % 2 === 0 ? (p.id === a!.id ? b!.id : a!.id) : p.id === b!.id ? a!.id : b!.id;
       e.submitAction(p.id, { type: 'vote', target }, clock.now);
     });
-    expect(e.takeCues().map((c) => c.audioId)).toContain('no_vote');
+    expect(e.takeCues().map((c) => c.audioId && lineBase(c.audioId))).toContain('no_vote');
     settle(e, clock);
     expect(e.snapshot.lastVote?.eliminated).toBeNull();
     expect(e.snapshot.players.filter((p) => p.alive)).toHaveLength(alive.length);
@@ -494,5 +498,54 @@ describe('explication des règles', () => {
     expect(ids).toContain('rules_1');
     expect(ids).not.toContain('rules_cards');
     expect(newGame(6).setOptions({ explainRules: 'oui' as never })).toMatchObject({ ok: false, error: 'badOption' });
+  });
+});
+
+describe('le narrateur varie ses phrases', () => {
+  const nightLine = (e: GameEngine) => e.takeCues().find((c) => c.audioId?.startsWith('night_'))?.audioId;
+  const wolvesLine = (cues: ReturnType<GameEngine['takeCues']>) =>
+    cues.find((c) => c.audioId && lineBase(c.audioId) === 'wolves')?.audioId;
+
+  /** Une nuit où les loups tuent `target`, sans voyante ni sorcière. Renvoie toutes les répliques. */
+  function night(e: GameEngine, clock: Clock, target: string) {
+    const before = e.takeCues();
+    wolvesKill(e, clock, target);
+    seerSkip(e, clock);
+    witchPass(e, clock);
+    return [...before, ...e.takeCues()];
+  }
+
+  it('la première nuit a sa propre phrase', () => {
+    const clock = new Clock();
+    const e = newGame(6);
+    startToNight(e, clock);
+    expect(nightLine(e)).toMatch(/^night_first_/);
+  });
+
+  it('les loups ne sont jamais appelés deux nuits de suite avec la même phrase', () => {
+    const clock = new Clock();
+    const e = newGame(8, { wolves: 2 });
+    startToNight(e, clock);
+    const [v1, v2] = villagers(e);
+    const first = wolvesLine(night(e, clock, v1!.id));
+    skipDebate(e, clock);
+    everyoneVotes(e, clock, null);
+    const second = wolvesLine(night(e, clock, v2!.id));
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+  });
+
+  it('après la mort d’un loup, la nuit suivante parle de vengeance', () => {
+    const clock = new Clock();
+    const e = newGame(8, { wolves: 2 });
+    startToNight(e, clock);
+    const [v1] = villagers(e);
+    night(e, clock, v1!.id);
+    skipDebate(e, clock);
+    e.takeCues();
+    everyoneVotes(e, clock, withRole(e, 'loup')[0]!.id);
+    expect(e.snapshot.phase.name).toBe('night');
+    expect(nightLine(e)).toMatch(/^night_revenge_/);
   });
 });

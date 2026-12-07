@@ -154,5 +154,7 @@ export interface GameState {
   pendingReveals: Record<number, PlayerId>;
   seq: number;
   subtitle: string | null;
+  /** Dernière variante dite pour chaque réplique : on ne la répète pas la fois suivante. */
+  lastLines: Record<string, string>;
   winner: Winner | null;
 }

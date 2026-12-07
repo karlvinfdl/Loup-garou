@@ -218,12 +218,38 @@ function startNight(tx: Tx): void {
     .map((s) => s.id);
 
   setPhase(tx, 'night', 'intro');
-  const lines: Line[] = [
-    { audioId: pickLine(['night_1', 'night_2', 'night_3'], tx), sfx: 'snore', ambient: 'amb_night' },
-  ];
+  const lines: Line[] = [{ audioId: pickLine(nightPool(tx, number), tx), sfx: 'snore', ambient: 'amb_night' }];
   if (tx.s.options.seerMode === 'real') lines.push({ audioId: 'phone_up' });
   say(tx, lines, 'nightSteps');
 }
+
+// ---------- l'histoire avance : la phrase dépend de ce qui s'est passé ----------
+
+/** À partir de combien de survivants on parle des « derniers survivants ». */
+const LATE_GAME_ALIVE = 4;
+
+const isLateGame = (tx: Tx) => tx.s.players.filter((p) => p.alive).length <= LATE_GAME_ALIVE;
+
+/** Un loup est mort (et c'est annoncé) depuis la nuit dernière : la meute veut se venger. */
+function wolfJustDied(tx: Tx, lastNight: number): boolean {
+  return tx.s.players.some(
+    (p) =>
+      !p.alive &&
+      (p.role === 'loup' || p.role === 'loup-blanc') &&
+      p.death?.night === lastNight &&
+      p.death.announced,
+  );
+}
+
+function nightPool(tx: Tx, number: number): NarrationId[] {
+  if (number === 1) return ['night_first_1', 'night_first_2'];
+  if (wolfJustDied(tx, number - 1)) return ['night_revenge_1', 'night_revenge_2'];
+  if (isLateGame(tx)) return ['night_late_1', 'night_late_2'];
+  return ['night_1', 'night_2', 'night_3', 'night_4', 'night_5'];
+}
+
+const dayPool = (tx: Tx): NarrationId[] =>
+  isLateGame(tx) ? ['day_late_1', 'day_late_2'] : ['day_1', 'day_2', 'day_3', 'day_4', 'day_5'];
 
 function startStep(tx: Tx, index: number): void {
   const night = tx.s.night;
@@ -309,7 +335,9 @@ function dawn(tx: Tx): void {
   setPhase(tx, 'dawn', 'done');
   tx.s.afterDeaths = 'debate';
   const deathLines = killPlayers(tx, deaths);
-  if (deathLines.length === 0) lines.push({ audioId: pickLine(['no_death_1', 'no_death_2'], tx) });
+  if (deathLines.length === 0) {
+    lines.push({ audioId: pickLine(['no_death_1', 'no_death_2', 'no_death_3', 'no_death_4'], tx) });
+  }
 
   // L'accusé du corbeau (s'il a survécu à la nuit) part au vote avec 2 voix contre lui.
   const ravenMemory = tx.s.roleData[RAVEN_KEY] as { accused: PlayerId | null } | undefined;
@@ -317,13 +345,13 @@ function dawn(tx: Tx): void {
   if (ravenMemory) tx.s.roleData[RAVEN_KEY] = { accused: null };
   tx.s.day = { raven: accused && findPlayer(tx, accused)?.alive ? accused : null, gagged: null, letters: [] };
 
-  const dayLine: Line = { audioId: pickLine(['day_1', 'day_2', 'day_3'], tx), sfx: 'rooster', ambient: 'amb_day' };
+  const dayLine: Line = { audioId: pickLine(dayPool(tx), tx), sfx: 'rooster', ambient: 'amb_day' };
   say(tx, [dayLine, ...lines, ...deathLines], 'afterDeaths');
 }
 
 // ---------- morts ----------
 
-const DEATH_TEXT: Record<DeathCause, (name: string, role: RoleId) => string> = {
+const DEATH_TEXT: Record<DeathCause, (name: string, role: RoleId, v: number) => string> = {
   wolves: DYNAMIC.foundDead,
   poison: DYNAMIC.foundDead,
   white_wolf: DYNAMIC.foundDead,
@@ -361,7 +389,7 @@ export function killPlayers(tx: Tx, deaths: ReadonlyArray<Death>): Line[] {
     p.death = { cause: death.cause, night: nightNumber(tx), announced: false };
     lines.push({
       ...deathSounds(death.cause, role),
-      ttsText: death.text ?? DEATH_TEXT[death.cause](p.name, role),
+      ttsText: death.text ?? DEATH_TEXT[death.cause](p.name, role, tx.s.seq + lines.length),
       reveals: p.id,
     });
     if (death.cause === 'grief') highlight(tx, `${p.name} est mort de chagrin après la mort de son amour.`);
@@ -475,7 +503,7 @@ function resumeDebate(tx: Tx): void {
 
 export function goVote(tx: Tx): void {
   setPhase(tx, 'vote', 'intro');
-  say(tx, [{ audioId: 'vote', sfx: 'drumroll' }], 'voteOpen');
+  say(tx, [{ audioId: isLateGame(tx) ? 'vote_late_1' : 'vote', sfx: 'drumroll' }], 'voteOpen');
 }
 
 /** Ouvre le vote en gardant les bulletins déposés pendant le débat (s'ils sont encore valables). */

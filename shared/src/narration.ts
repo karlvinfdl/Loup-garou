@@ -85,9 +85,68 @@ export const NARRATION = {
   lovers_win: 'Les amoureux sont les derniers survivants. L’amour a triomphé.',
   nobody_wins:
     'Le soleil se lève sur un village désert. Ni les loups, ni les villageois n’ont survécu. Personne n’a gagné.',
+
+  // ---------- Pour varier : d'autres façons de dire la même chose ----------
+  // « base__2 » est une variante de « base » : le moteur alterne, sans jamais répéter la même deux fois de suite.
+  night_4: 'Les cloches sonnent la fin du jour. Brumeval retient son souffle… et ferme les yeux.',
+  night_5: 'Le brouillard monte de la vallée. Encore une nuit. Fermez les yeux… et priez pour vous réveiller.',
+  day_4: 'Le jour se lève sur Brumeval. Ouvrez les yeux… et comptez-vous.',
+  day_5: 'Les premiers rayons percent la brume. Le village se réveille, le cœur battant.',
+  no_death_3: 'Les loups sont rentrés bredouilles. Personne n’est mort cette nuit.',
+  no_death_4: 'Étrange… Cette nuit, personne n’a disparu. Les loups préparent-ils quelque chose ?',
+  wolves__2: 'Les loups-garous ouvrent les yeux. Ils ont faim… Choisissez votre proie sur votre téléphone.',
+  wolves__3: 'Dans l’ombre, les loups-garous se réveillent et se reconnaissent. Mettez-vous d’accord sur une victime.',
+  wolves_end__2: 'La meute a choisi. Les loups-garous referment les yeux, l’air parfaitement innocent.',
+  wolves_end__3: 'C’est décidé. Les loups-garous se rendorment, le ventre qui gronde.',
+  seer__2: 'La voyante ouvre les yeux. Sa boule de cristal s’éclaire… De qui veut-elle percer le secret ?',
+  seer__3: 'La voyante se réveille. Cette nuit encore, un masque va tomber. Choisissez un joueur.',
+  seer_end__2: 'La voyante garde ce secret pour elle… et se rendort.',
+  witch__2: 'La sorcière se réveille et se penche sur ses fioles. Elle découvre qui les loups ont attaqué.',
+  witch__3: 'La sorcière ouvre les yeux. Ce soir, elle tient peut-être une vie entre ses mains.',
+  witch_end__2: 'La sorcière range ses potions… et se rendort.',
+  guardian__2: 'Le salvateur se réveille. Qui veillera-t-il cette nuit ?',
+  guardian_end__2: 'Le salvateur reprend sa garde en silence, et se rendort.',
+  raven__2: 'Le corbeau ouvre un œil. Sur qui va-t-il jeter le soupçon ?',
+  raven_end__2: 'Le corbeau replie ses ailes et se rendort.',
+  white_wolf__2: 'Le loup blanc se réveille, seul. Va-t-il trahir la meute cette nuit ?',
+  white_wolf_end__2: 'Le loup blanc se rendort, son secret bien gardé.',
+  card__2: 'Quelqu’un vient de recevoir une carte secrète. Jetez un œil discret à votre téléphone.',
+  debate_30__2: 'Trente secondes. Il est temps de vous décider.',
+  debate_1__2: 'Le village se réunit sur la place. Une minute pour démasquer les loups.',
+  debate_2__2: 'Le village se réunit sur la place. Deux minutes pour démasquer les loups.',
+  debate_3__2: 'Le village se réunit sur la place. Trois minutes pour démasquer les loups.',
+  debate_5__2: 'Le village se réunit sur la place. Cinq minutes pour démasquer les loups.',
+  debate_1__3: 'Les regards se croisent, les soupçons montent. Vous avez une minute. Qui ment ?',
+  debate_2__3: 'Les regards se croisent, les soupçons montent. Vous avez deux minutes. Qui ment ?',
+  debate_3__3: 'Les regards se croisent, les soupçons montent. Vous avez trois minutes. Qui ment ?',
+  debate_5__3: 'Les regards se croisent, les soupçons montent. Vous avez cinq minutes. Qui ment ?',
+  vote__2: 'Le débat est clos. Sur vos téléphones, désignez celui que vous croyez coupable.',
+  vote__3: 'Fini de parler. Le village doit trancher. Votez maintenant.',
+  no_vote__2: 'Le village n’arrive pas à se décider. Personne ne sera éliminé aujourd’hui.',
+  hunter__2: 'Le chasseur s’effondre… mais il a encore la force de lever son fusil. Sur qui va-t-il tirer ?',
+
+  // ---------- L'histoire avance : phrases choisies selon ce qui se passe ----------
+  night_first_1: 'La première nuit tombe sur Brumeval. Les volets se ferment, les bougies s’éteignent. Fermez les yeux.',
+  night_first_2: 'Le soleil se couche sur la première nuit de cette histoire. Tout le village ferme les yeux.',
+  night_revenge_1: 'Les loups ont perdu l’un des leurs. Cette nuit, ils ont soif de vengeance… Fermez les yeux.',
+  night_revenge_2: 'La meute pleure un frère tombé. La nuit sera cruelle… Fermez les yeux.',
+  night_late_1: 'Il ne reste plus grand monde à Brumeval. Cette nuit pourrait être la dernière. Fermez les yeux.',
+  night_late_2: 'Le village n’est plus que l’ombre de lui-même. Les survivants ferment les yeux en tremblant.',
+  day_late_1: 'L’aube se lève sur un village presque vide. Ouvrez les yeux, survivants.',
+  day_late_2: 'Encore un matin… Mais pour combien de temps ? Ouvrez les yeux.',
+  vote_late_1: 'C’est peut-être le vote qui décidera de tout. Réfléchissez bien… et votez.',
 } as const;
 
 export type NarrationId = keyof typeof NARRATION;
+
+/** « wolves__2 » → « wolves » : la réplique de base d'une variante. */
+export const lineBase = (id: NarrationId): NarrationId => id.split('__')[0] as NarrationId;
+
+/** La réplique et toutes ses variantes (« wolves », « wolves__2 », « wolves__3 »). */
+export function lineVariants(id: NarrationId): NarrationId[] {
+  const base = lineBase(id);
+  return (Object.keys(NARRATION) as NarrationId[]).filter((k) => lineBase(k) === base);
+}
 
 /** Liste { id, text } lue par le script de génération des MP3. */
 export const NARRATION_LIST: ReadonlyArray<{ id: NarrationId; text: string }> = (
@@ -112,10 +171,25 @@ export const ROLE_ARTICLE: Readonly<Record<RoleId, string>> = {
 
 const wasRole = (role: RoleId): string => `C’était ${ROLE_ARTICLE[role]}.`;
 
+/** Plusieurs façons d'annoncer une mort ; `v` choisit la tournure (le moteur la fait varier). */
+const FOUND_DEAD: ReadonlyArray<(name: string) => string> = [
+  (n) => `${n} a été retrouvé mort ce matin.`,
+  (n) => `Au petit matin, on a retrouvé le corps de ${n}.`,
+  (n) => `${n} ne s’est pas réveillé ce matin.`,
+  // Pas de griffes ni de poison : la tournure ne doit jamais trahir la cause (loups ou sorcière).
+  (n) => `Le village découvre une triste nouvelle : ${n} n’est plus.`,
+];
+const VOTED_OUT: ReadonlyArray<(name: string) => string> = [
+  (n) => `Le village a décidé d’éliminer ${n}.`,
+  (n) => `La sentence est tombée : ${n} quitte le village.`,
+  (n) => `Par la volonté du village, ${n} est éliminé.`,
+];
+const pickTurn = <T,>(list: ReadonlyArray<T>, v: number): T => list[Math.abs(v) % list.length]!;
+
 /** Répliques dynamiques (toujours terminées par « C'était … »). */
 export const DYNAMIC = {
-  foundDead: (name: string, role: RoleId) => `${name} a été retrouvé mort ce matin. ${wasRole(role)}`,
-  votedOut: (name: string, role: RoleId) => `Le village a décidé d’éliminer ${name}. ${wasRole(role)}`,
+  foundDead: (name: string, role: RoleId, v = 0) => `${pickTurn(FOUND_DEAD, v)(name)} ${wasRole(role)}`,
+  votedOut: (name: string, role: RoleId, v = 0) => `${pickTurn(VOTED_OUT, v)(name)} ${wasRole(role)}`,
   hunterShot: (name: string, role: RoleId) => `Le chasseur a abattu ${name}. ${wasRole(role)}`,
   gunShot: (shooter: string, name: string, role: RoleId) => `${shooter} sort un fusil et abat ${name}. ${wasRole(role)}`,
   grief: (name: string, role: RoleId) => `${name} meurt de chagrin, son amour est mort. ${wasRole(role)}`,
