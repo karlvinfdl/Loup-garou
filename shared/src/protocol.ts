@@ -33,6 +33,8 @@ export interface ClientToServerEvents {
   'room:addBot': (reply: Reply) => void;
   'room:removeBot': (reply: Reply) => void;
   'game:start': (reply: Reply) => void;
+  /** Rejouer avec les mêmes joueurs. */
+  'game:restart': (reply: Reply) => void;
   'game:action': (payload: Action, reply: Reply) => void;
   /** Boutons du narrateur pendant le débat. */
   'game:narrator': (payload: NarratorAction, reply: Reply) => void;

@@ -54,8 +54,19 @@ export const wolvesStep: NightStepDef = {
   },
 
   privateView(ctx, viewerId) {
-    if (!pack(ctx).some((w) => w.id === viewerId)) return null;
-    return { wolves: { picks: { ...data(ctx).picks }, targets: preys(ctx) } };
+    if (pack(ctx).some((w) => w.id === viewerId)) {
+      return { wolves: { picks: { ...data(ctx).picks }, targets: preys(ctx) } };
+    }
+    // Petite fille : elle entrevoit la première lettre des prénoms visés (« … » si c'est elle).
+    const viewer = ctx.player(viewerId);
+    if (viewer?.alive && viewer.role === 'petite-fille') {
+      const targets = [...new Set(Object.values(data(ctx).picks))];
+      const letters = targets.map((t) =>
+        t === viewerId ? '…' : (ctx.player(t)?.name.charAt(0).toLocaleUpperCase('fr') ?? '?'),
+      );
+      return { spy: { letters } };
+    }
+    return null;
   },
 };
 

@@ -2,11 +2,14 @@
 // Règle : jamais le rôle ni les secrets des autres, et rien qui trahisse un rôle mort la nuit.
 
 import {
+  CARDS,
   ERRORS,
+  ROLE_NAMES,
   balanceWarning,
   resolveComposition,
   suggestComposition,
   type CompositionView,
+  type EndRecap,
   type GameState,
   type MeView,
   type Phase,
@@ -14,6 +17,7 @@ import {
   type PlayerView,
 } from '@lg/shared';
 import { currentStep } from './flow';
+import { cardUsableNow } from './secretCards';
 import { makeCtx, type Tx } from './tx';
 
 function compositionView(s: GameState): CompositionView | null {
@@ -53,6 +57,10 @@ function meView(tx: Tx, viewerId: PlayerId | null): MeView | null {
     : [];
   const def = s.phase.stage === 'open' ? currentStep(tx) : null;
   const ballots = s.vote?.ballots ?? {};
+  const pair = ctx.lovers();
+  const loverId = pair?.includes(me.id) ? (pair[0] === me.id ? pair[1] : pair[0]) : null;
+  const lover = loverId ? s.players.find((p) => p.id === loverId) : undefined;
+  const card = s.cards[me.id];
   return {
     id: me.id,
     name: me.name,
@@ -61,10 +69,46 @@ function meView(tx: Tx, viewerId: PlayerId | null): MeView | null {
     alive: me.alive || me.death?.announced !== true,
     ready: me.ready,
     teammates,
+    lover: lover?.role ? { id: lover.id, name: lover.name, role: lover.role } : null,
     notes: [...(s.notes[me.id] ?? [])],
     night: def?.privateView?.(ctx, me.id) ?? null,
     mustShoot: s.phase.name === 'hunter' && s.phase.stage === 'open' && s.phase.actor === me.id,
+    canVote: me.alive && !s.revealed.includes(me.id),
     myVote: me.id in ballots ? (ballots[me.id] ?? null) : undefined,
+    card: card ? { id: card.id, usableNow: cardUsableNow(tx, me.id) } : null,
+  };
+}
+
+/** Fin de partie : tout est révélé (rôles, morts, cartes secrètes, moments forts). */
+function endRecap(tx: Tx): EndRecap {
+  const s = tx.s;
+  const nameOf = (id: PlayerId) => s.players.find((p) => p.id === id)?.name ?? '?';
+  const cards = s.cardLog.map((entry) => {
+    const card = CARDS[entry.card].name;
+    const since = entry.night === 0 ? 'le début' : `la nuit ${entry.night}`;
+    return entry.used
+      ? `${nameOf(entry.playerId)} a reçu « ${card} » après ${since} et ${entry.used}.`
+      : `${nameOf(entry.playerId)} avait « ${card} » depuis ${since} et ne s’en est jamais servi.`;
+  });
+  const lovers = makeCtx(tx).lovers();
+  const highlights = [...s.highlights];
+  if (lovers) {
+    const [a, b] = lovers;
+    const roleOf = (id: PlayerId) => {
+      const role = s.players.find((p) => p.id === id)?.role;
+      return role ? ROLE_NAMES[role] : '?';
+    };
+    highlights.unshift(`Cupidon avait uni ${nameOf(a)} (${roleOf(a)}) et ${nameOf(b)} (${roleOf(b)}).`);
+  }
+  return {
+    players: s.players.flatMap((p) => {
+      if (!p.role) return [];
+      const death = p.death ? { cause: p.death.cause, night: p.death.night } : null;
+      return [{ id: p.id, name: p.name, role: p.role, alive: p.alive, death }];
+    }),
+    cards,
+    highlights,
+    lovers: lovers ? [...lovers] : [],
   };
 }
 
@@ -85,19 +129,26 @@ export function buildView(state: GameState, viewerId: PlayerId | null, now: numb
         name: p.name,
         alive: !publiclyDead,
         ready: p.ready,
-        role: publiclyDead || ended ? p.role : null,
+        role: publiclyDead || ended || s.revealed.includes(p.id) ? p.role : null,
+        noVote: s.revealed.includes(p.id),
       };
     }),
     options: { ...s.options },
     composition: compositionView(s),
     nightNumber: s.night?.number ?? 0,
     subtitle: s.subtitle,
+    day: s.day ? { ...s.day, letters: [...s.day.letters] } : null,
+    debatePause: s.debatePause,
     vote: s.vote
-      ? { cast: Object.keys(s.vote.ballots).length, total: s.players.filter((p) => p.alive).length }
+      ? {
+          cast: Object.keys(s.vote.ballots).length,
+          total: s.players.filter((p) => p.alive && !s.revealed.includes(p.id)).length,
+        }
       : null,
     // Le dépouillement et l'annonce du narrateur arrivent dans la même opération.
     lastVote: s.lastVote ? { counts: { ...s.lastVote.counts }, eliminated: s.lastVote.eliminated } : null,
     winner: s.winner,
+    recap: ended ? endRecap(tx) : null,
     me: meView(tx, viewerId),
   };
 }

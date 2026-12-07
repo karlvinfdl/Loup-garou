@@ -47,6 +47,8 @@ export const NARRATION = {
   wolves_win: 'Les loups-garous ont dévoré le village. Les loups ont gagné !',
   white_wolf_wins: 'Le loup blanc est le dernier survivant. Il a trahi tout le monde.',
   lovers_win: 'Les amoureux sont les derniers survivants. L’amour a triomphé.',
+  nobody_wins:
+    'Le soleil se lève sur un village désert. Ni les loups, ni les villageois n’ont survécu. Personne n’a gagné.',
 } as const;
 
 export type NarrationId = keyof typeof NARRATION;
@@ -79,4 +81,11 @@ export const DYNAMIC = {
   foundDead: (name: string, role: RoleId) => `${name} a été retrouvé mort ce matin. ${wasRole(role)}`,
   votedOut: (name: string, role: RoleId) => `Le village a décidé d’éliminer ${name}. ${wasRole(role)}`,
   hunterShot: (name: string, role: RoleId) => `Le chasseur a abattu ${name}. ${wasRole(role)}`,
+  gunShot: (shooter: string, name: string, role: RoleId) => `${shooter} sort un fusil et abat ${name}. ${wasRole(role)}`,
+  grief: (name: string, role: RoleId) => `${name} meurt de chagrin, son amour est mort. ${wasRole(role)}`,
+  idiot: (name: string) => `${name} est l’idiot du village. Le village l’épargne, mais il ne votera plus.`,
+  amulet: (name: string, wolf: string) => `L’amulette de ${name} révèle un de ses assassins : ${wolf}.`,
+  raven: (name: string) => `Le corbeau accuse ${name}.`,
+  gagged: (name: string) => `${name} est bâillonné jusqu’au vote.`,
+  letter: (message: string) => `Une lettre anonyme arrive au village : ${message}`,
 } as const;

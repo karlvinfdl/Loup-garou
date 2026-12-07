@@ -54,6 +54,13 @@ export function createState(code: string): GameState {
     notes: {},
     shooters: [],
     afterDeaths: 'debate',
+    debatePause: null,
+    day: null,
+    cards: {},
+    cardLog: [],
+    traps: [],
+    revealed: [],
+    highlights: [],
     vote: null,
     lastVote: null,
     debateWarned: false,
@@ -122,6 +129,19 @@ export function setOptions(tx: Tx, patch: Partial<GameOptions>): ErrorCode | nul
   }
   if (specialRoles !== undefined && specialRoles !== null && !validSpecials(specialRoles)) return 'badOption';
   s.options = { ...s.options, ...patch };
+  return null;
+}
+
+/** Rejouer avec les mêmes joueurs : retour à la salle d'attente, rôles et cartes effacés. */
+export function restart(tx: Tx): ErrorCode | null {
+  if (tx.s.phase.name !== 'end') return 'notEnded';
+  const fresh = createState(tx.s.code);
+  tx.s = {
+    ...fresh,
+    options: tx.s.options,
+    players: tx.s.players.map((p) => newPlayer(p.id, p.name)),
+    seq: tx.s.seq,
+  };
   return null;
 }
 

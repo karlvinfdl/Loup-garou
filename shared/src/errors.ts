@@ -21,6 +21,12 @@ export const ERRORS = {
   badTarget: 'Cible impossible.',
   alreadyDone: 'C’est déjà fait.',
   potionUsed: 'Cette potion est déjà utilisée.',
+  sameAsLastNight: 'Tu ne peux pas protéger la même personne deux nuits de suite.',
+  idiotNoVote: 'L’idiot du village ne vote plus.',
+  noCard: 'Tu n’as pas de carte à utiliser.',
+  cardNotNow: 'Cette carte ne s’utilise pas maintenant.',
+  badMessage: 'Écris un message de 1 à 140 caractères.',
+  notEnded: 'La partie n’est pas terminée.',
   // Connexion et salles
   roomNotFound: 'Aucune partie avec ce code.',
   badToken: 'Ta place dans cette partie n’existe plus.',

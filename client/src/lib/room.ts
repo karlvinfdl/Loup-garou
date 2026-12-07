@@ -78,7 +78,7 @@ class RoomClient {
   }
 
   /** Envoie une demande au serveur et renvoie sa réponse. */
-  send<E extends 'room:leave' | 'room:addBot' | 'room:removeBot' | 'game:start'>(event: E): Promise<Ack>;
+  send<E extends 'room:leave' | 'room:addBot' | 'room:removeBot' | 'game:start' | 'game:restart'>(event: E): Promise<Ack>;
   send<E extends 'room:kick' | 'room:options' | 'game:action' | 'game:narrator'>(
     event: E,
     payload: Parameters<ClientToServerEvents[E]>[0],

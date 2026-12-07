@@ -2,7 +2,7 @@
 // Un robot loup suit le choix des loups humains (ou celui des autres robots loups).
 // Ils ne voient que leur propre vue filtrée, exactement comme un vrai joueur.
 
-import { pickRandom, type Action, type PlayerId, type PlayerView, type Rng } from '@lg/shared';
+import { pickRandom, shuffled, type Action, type PlayerId, type PlayerView, type Rng } from '@lg/shared';
 import { SERVER_CONFIG } from '../config';
 import type { Room } from './rooms';
 
@@ -59,12 +59,38 @@ export function botWish(view: PlayerView, bots: ReadonlySet<PlayerId>, rng: Rng)
     return { action: { type: 'witch.decide', save, poison }, key: `${base}:witch` };
   }
 
+  const night = me.night;
+  if (night?.cupid) {
+    const [a, b] = shuffled(night.cupid.targets, rng);
+    if (a && b) return { action: { type: 'cupid.pick', a, b }, key: `${base}:cupid` };
+  }
+  if (night?.guardian) {
+    const target = pickRandom(night.guardian.targets, rng);
+    if (target) return { action: { type: 'guardian.protect', target }, key: `${base}:guardian` };
+  }
+  if (night?.whiteWolf) {
+    const target = rng() < 0.5 ? (pickRandom(night.whiteWolf.targets, rng) ?? null) : null;
+    return { action: { type: 'whiteWolf.pick', target }, key: `${base}:whiteWolf` };
+  }
+  if (night?.raven) {
+    const target = rng() < 0.6 ? (pickRandom(night.raven.targets, rng) ?? null) : null;
+    return { action: { type: 'raven.pick', target }, key: `${base}:raven` };
+  }
+
+  // Une fois par phase, un robot peut jouer sa carte secrète.
+  if (me.card?.usableNow && rng() < 0.3) {
+    const target = pickRandom(others, rng);
+    const action: Action = { type: 'card.use', message: 'Je vous observe. L’un de vous ment.' };
+    if (target) action.target = target;
+    return { action, key: `${base}:card:${me.card.id}` };
+  }
+
   if (me.mustShoot) {
     const target = pickRandom(others, rng);
     if (target) return { action: { type: 'hunter.shoot', target }, key: `${base}:shoot` };
   }
 
-  if (view.phase.name === 'vote' && view.phase.stage === 'open' && me.alive && me.myVote === undefined) {
+  if (view.phase.name === 'vote' && view.phase.stage === 'open' && me.canVote && me.myVote === undefined) {
     const target = rng() < 0.15 ? null : (pickRandom(others, rng) ?? null);
     return { action: { type: 'vote', target }, key: `${base}:vote` };
   }

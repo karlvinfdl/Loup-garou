@@ -1,7 +1,7 @@
-// Ce que chaque téléphone reçoit : jamais le rôle ni les secrets des autres.
+// Ce que chaque appareil reçoit : jamais le rôle ni les secrets des autres.
 
-import type { Phase } from './state';
-import type { GameOptions, PlayerId, RoleId, Winner } from './types';
+import type { DayState, Phase } from './state';
+import type { CardId, DeathCause, GameOptions, PlayerId, RoleId, Winner } from './types';
 
 export interface PublicPlayer {
   id: PlayerId;
@@ -9,17 +9,25 @@ export interface PublicPlayer {
   alive: boolean;
   /** A vu sa carte (pendant la découverte des cartes). */
   ready: boolean;
-  /** Connu seulement pour les morts, et pour tout le monde à la fin. */
+  /** Connu seulement pour les morts, l'idiot épargné, et pour tout le monde à la fin. */
   role: RoleId | null;
+  /** Ne vote plus (idiot du village révélé). */
+  noVote: boolean;
 }
 
-/** Informations de nuit réservées au joueur qui agit. */
+/** Informations de nuit réservées au joueur qui agit (ou qui espionne). */
 export interface NightPrivate {
   wolves?: { picks: Record<PlayerId, PlayerId>; targets: PlayerId[] };
   seer?: { target: PlayerId | null; role: RoleId | null; done: boolean; targets: PlayerId[] };
   /** Voyante « en vrai » : ce téléphone affiche sa propre carte, en silence. */
   shownCard?: RoleId;
   witch?: { victim: PlayerId | null; canHeal: boolean; canPoison: boolean; targets: PlayerId[] };
+  cupid?: { targets: PlayerId[] };
+  guardian?: { targets: PlayerId[]; lastProtected: PlayerId | null };
+  whiteWolf?: { targets: PlayerId[] };
+  raven?: { targets: PlayerId[] };
+  /** Petite fille : premières lettres des prénoms visés par les loups (« … » si c'est elle). */
+  spy?: { letters: string[] };
 }
 
 export interface MeView {
@@ -30,12 +38,17 @@ export interface MeView {
   ready: boolean;
   /** Les loups voient leurs complices. */
   teammates: PlayerId[];
+  /** Les amoureux voient leur partenaire et son rôle. */
+  lover: { id: PlayerId; name: string; role: RoleId } | null;
   notes: string[];
   night: NightPrivate | null;
   /** Le chasseur mort doit choisir sa cible. */
   mustShoot: boolean;
+  canVote: boolean;
   /** undefined = pas encore voté ; null = « personne ». */
   myVote: PlayerId | null | undefined;
+  /** Sa carte secrète, et si elle peut servir maintenant. */
+  card: { id: CardId; usableNow: boolean } | null;
 }
 
 export interface CompositionView {
@@ -44,6 +57,21 @@ export interface CompositionView {
   villagers: number;
   /** Avertissement d'équilibre, ou null. */
   warning: string | null;
+}
+
+/** Récapitulatif révélé à la fin de la partie. */
+export interface EndRecap {
+  players: Array<{
+    id: PlayerId;
+    name: string;
+    role: RoleId;
+    alive: boolean;
+    death: { cause: DeathCause; night: number } | null;
+  }>;
+  /** Phrases sur les cartes secrètes (« Inès avait le piège depuis la nuit 2… »). */
+  cards: string[];
+  highlights: string[];
+  lovers: PlayerId[];
 }
 
 export interface PlayerView {
@@ -57,9 +85,14 @@ export interface PlayerView {
   composition: CompositionView | null;
   nightNumber: number;
   subtitle: string | null;
+  /** Corbeau, bâillon, lettres anonymes : public pendant la journée. */
+  day: DayState | null;
+  /** Temps de débat restant pendant une pause (coup de fusil). */
+  debatePause: number | null;
   vote: { cast: number; total: number } | null;
   lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
   winner: Winner | null;
+  recap: EndRecap | null;
   /** null pour l'appareil narrateur (il ne voit aucun secret). */
   me: MeView | null;
 }

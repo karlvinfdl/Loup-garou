@@ -2,9 +2,12 @@
 // et les répliques produites pendant l'opération. Si l'opération échoue, la copie est jetée.
 
 import {
+  CARDS,
+  LOVERS_KEY,
   NARRATION,
   ROLE_REGISTRY,
   type AmbientId,
+  type CardId,
   type GameState,
   type NarrationCue,
   type NarrationId,
@@ -56,13 +59,23 @@ export function makeCtx(tx: Tx): RoleCtx {
       if (!(key in s.roleData)) s.roleData[key] = init();
       return s.roleData[key] as T;
     },
+    highlight(text) {
+      s.highlights = [...s.highlights, text];
+    },
     note(id, text) {
       s.notes[id] = [...(s.notes[id] ?? []), text];
     },
     seenRole(id) {
       const role = player(id)?.role;
       if (!role) throw new Error(`Rôle inconnu pour ${id}`);
-      return role;
+      const card = s.cards[id];
+      const isWolf = ROLE_REGISTRY[role]?.wolfPack === true;
+      return card ? (CARDS[card.id].onSeen?.(role, isWolf) ?? role) : role;
+    },
+    cardOf: (id): CardId | null => s.cards[id]?.id ?? null,
+    lovers() {
+      const data = s.roleData[LOVERS_KEY] as { pair: [string, string] | null } | undefined;
+      return data?.pair ?? null;
     },
   };
 }

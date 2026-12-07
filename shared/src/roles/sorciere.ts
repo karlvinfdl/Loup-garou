@@ -53,10 +53,12 @@ export const witchStep: NightStepDef = {
     if (action.save && night.attack !== null) {
       night.shields.push(night.attack);
       p.heal = false;
+      ctx.highlight(`Nuit ${night.number} : la sorcière a sauvé ${ctx.player(night.attack)?.name ?? '?'} avec sa potion de vie.`);
     }
     if (action.poison !== null) {
       night.kills.push({ id: action.poison, cause: 'poison' });
       p.poison = false;
+      ctx.highlight(`Nuit ${night.number} : la sorcière a empoisonné ${ctx.player(action.poison)?.name ?? '?'}.`);
     }
     step.done = true;
     return null;

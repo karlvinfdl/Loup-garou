@@ -59,6 +59,11 @@ const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('witch.decide'), save: z.boolean(), poison: id.nullable() }),
   z.object({ type: z.literal('hunter.shoot'), target: id }),
   z.object({ type: z.literal('vote'), target: id.nullable() }),
+  z.object({ type: z.literal('cupid.pick'), a: id, b: id }),
+  z.object({ type: z.literal('guardian.protect'), target: id }),
+  z.object({ type: z.literal('whiteWolf.pick'), target: id.nullable() }),
+  z.object({ type: z.literal('raven.pick'), target: id.nullable() }),
+  z.object({ type: z.literal('card.use'), target: id.optional(), message: z.string().max(500).optional() }),
 ]);
 const narratorActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('debate.addTime') }),
@@ -239,6 +244,15 @@ export class GameServer {
       this.asNarrator(socket, reply, (room) => () => {
         const result = room.engine.start(this.now());
         return result.ok ? null : result.error;
+      });
+    });
+
+    on('game:restart', (reply) => {
+      this.asNarrator(socket, reply, (room) => () => {
+        const result = room.engine.restart();
+        if (!result.ok) return result.error;
+        room.endedAt = null;
+        return null;
       });
     });
 

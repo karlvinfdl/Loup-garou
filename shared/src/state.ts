@@ -4,6 +4,7 @@
 import type { NarrationId } from './narration';
 import type {
   AmbientId,
+  CardId,
   DeathCause,
   GameOptions,
   PlayerId,
@@ -81,7 +82,33 @@ export type Next =
   | 'hunterOpen'
   | 'debateOpen'
   | 'voteOpen'
+  | 'debateResume'
   | 'none';
+
+/** Carte secrète tenue par un joueur (une seule à la fois). */
+export interface HeldCard {
+  id: CardId;
+  /** Nuit après laquelle il l'a reçue. */
+  night: number;
+}
+
+/** Historique des cartes, révélé à la fin. */
+export interface CardLogEntry {
+  playerId: PlayerId;
+  card: CardId;
+  night: number;
+  /** Ce qu'il en a fait, ou null s'il ne l'a jamais utilisée. */
+  used: string | null;
+}
+
+/** Informations publiques de la journée. */
+export interface DayState {
+  /** Accusé du corbeau : 2 voix contre lui au prochain vote. */
+  raven: PlayerId | null;
+  /** Bâillonné jusqu'au vote. */
+  gagged: PlayerId | null;
+  letters: string[];
+}
 
 export interface Speech {
   queue: NarrationCue[];
@@ -102,7 +129,18 @@ export interface GameState {
   /** Joueurs morts qui doivent encore tirer (chasseur). */
   shooters: PlayerId[];
   /** Où aller une fois les morts annoncés. */
-  afterDeaths: 'debate' | 'night';
+  afterDeaths: 'debate' | 'night' | 'debateResume';
+  /** Temps de débat restant pendant une annonce (coup de fusil), sinon null. */
+  debatePause: number | null;
+  day: DayState | null;
+  cards: Record<PlayerId, HeldCard>;
+  cardLog: CardLogEntry[];
+  /** Pièges posés : actifs la nuit indiquée. */
+  traps: Array<{ target: PlayerId; by: PlayerId; night: number }>;
+  /** Joueurs vivants dont le rôle est public (idiot épargné). */
+  revealed: PlayerId[];
+  /** Moments forts, racontés à la fin. */
+  highlights: string[];
   vote: { ballots: Record<PlayerId, PlayerId | null> } | null;
   lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
   debateWarned: boolean;

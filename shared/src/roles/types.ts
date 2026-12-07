@@ -4,7 +4,7 @@
 import type { NarrationId } from '../narration';
 import type { GameState, PlayerState } from '../state';
 import type { NightPrivate } from '../views';
-import type { Action, Camp, DeathCause, PlayerId, RoleId, SfxId, Winner } from '../types';
+import type { Action, Camp, CardId, DeathCause, PlayerId, RoleId, SfxId, Winner } from '../types';
 import type { ErrorCode } from '../errors';
 
 /** Outils que le moteur prête aux rôles pendant une action. `state` est une copie modifiable. */
@@ -21,10 +21,16 @@ export interface RoleCtx {
   stepData<T>(stepId: string, init: () => T): T;
   /** Mémoire durable d'un rôle (d'une nuit à l'autre). */
   roleData<T>(key: string, init: () => T): T;
+  /** Moment fort raconté à la fin de la partie. */
+  highlight(text: string): void;
   /** Ajoute une ligne au carnet privé d'un joueur. */
   note(id: PlayerId, text: string): void;
-  /** Rôle que la voyante voit (les cartes secrètes pourront le changer). */
+  /** Rôle que la voyante voit (la carte Déguisement le change). */
   seenRole(id: PlayerId): RoleId;
+  /** Carte secrète que tient un joueur, ou null. */
+  cardOf(id: PlayerId): CardId | null;
+  /** Les deux amoureux, ou null. */
+  lovers(): [PlayerId, PlayerId] | null;
 }
 
 export interface NarrationLine {
@@ -37,7 +43,7 @@ export interface NightStepDef {
   /** Ordre dans la nuit : plus petit = plus tôt. */
   order: number;
   intro(ctx: RoleCtx): NarrationLine;
-  outro(ctx: RoleCtx): NarrationLine;
+  outro(ctx: RoleCtx): NarrationLine | NarrationLine[];
   /** Cette étape existe-t-elle cette nuit ? (ex. Cupidon : nuit 1 seulement) */
   activeTonight?(ctx: RoleCtx): boolean;
   /** Quelqu'un de vivant a-t-il quelque chose à faire ? Sinon : attente anti-triche. */
@@ -75,5 +81,13 @@ export interface RoleDef {
   wolfPack?: boolean;
   night?: ReadonlyArray<NightStepDef>;
   onDeath?(ctx: RoleCtx, player: PlayerState, cause: DeathCause): DeathEffect[];
+  /** Les loups attaquent ce joueur : true = il survit (Ancien, Chaperon rouge). */
+  onAttacked?(ctx: RoleCtx, player: PlayerState): boolean;
+  /** Le village vote contre ce joueur : true = il est épargné (Idiot). */
+  onVotedOut?(ctx: RoleCtx, player: PlayerState): boolean;
+  /** Après chaque mort dans la partie : morts en chaîne (chagrin des amoureux). */
+  afterAnyDeath?(ctx: RoleCtx, dead: PlayerState): Array<{ id: PlayerId; cause: DeathCause }>;
   winCondition?: WinConditionDef;
+  /** Conditions de victoire en plus (amoureux…). */
+  extraWins?: ReadonlyArray<WinConditionDef>;
 }

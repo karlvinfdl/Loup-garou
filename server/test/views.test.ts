@@ -26,6 +26,7 @@ describe('vues filtrées : rien ne fuite', () => {
     for (const p of e.snapshot.players) {
       const night = e.viewFor(p.id, clock.now).me?.night;
       if (p.role === 'loup') expect(night?.wolves).toBeDefined();
+      else if (p.role === 'petite-fille') expect(night).toEqual({ spy: { letters: expect.any(Array) } });
       else expect(night).toBeNull();
     }
   });

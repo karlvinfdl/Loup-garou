@@ -19,7 +19,7 @@ import {
 } from '@lg/shared';
 import { applyAction, applyNarratorAction, tick } from './actions';
 import { playNext } from './flow';
-import { createState, join, kick, leave, setOptions, start } from './lobby';
+import { createState, join, kick, leave, restart, setOptions, start } from './lobby';
 import type { Tx } from './tx';
 import { buildView } from './views';
 
@@ -82,6 +82,11 @@ export class GameEngine {
 
   start(now: number): Result {
     return this.commit(now, (tx) => start(tx));
+  }
+
+  /** Rejouer avec les mêmes joueurs (retour à la salle d'attente). */
+  restart(): Result {
+    return this.commit(0, (tx) => restart(tx));
   }
 
   narratorAction(action: NarratorAction, now: number): Result {

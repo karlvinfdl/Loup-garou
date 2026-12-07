@@ -309,7 +309,7 @@ describe('victoire', () => {
 function playRandomGame(players: number, seed: number): GameEngine {
   const clock = new Clock();
   const rng = seededRng(seed * 7919);
-  const e = newGame(players, {}, seed);
+  const e = newGame(players, { secretCards: seed % 2 === 0 ? 'screen' : 'none' }, seed);
   startToNight(e, clock);
   const pick = <T>(list: ReadonlyArray<T>): T | undefined => pickRandom(list, rng);
 
@@ -333,10 +333,28 @@ function playRandomGame(players: number, seed: number): GameEngine {
         const poison = night.witch.canPoison && rng() < 0.3 ? (pick(night.witch.targets) ?? null) : null;
         actions.push({ type: 'witch.decide', save: night.witch.canHeal && rng() < 0.5, poison });
       }
+      if (night?.cupid) {
+        const [a, b] = night.cupid.targets.slice().sort(() => rng() - 0.5);
+        if (a && b) actions.push({ type: 'cupid.pick', a, b });
+      }
+      if (night?.guardian) {
+        const last = night.guardian.lastProtected;
+        actions.push({ type: 'guardian.protect', target: pick(night.guardian.targets.filter((t) => t !== last))! });
+      }
+      if (night?.whiteWolf) {
+        actions.push({ type: 'whiteWolf.pick', target: rng() < 0.5 ? (pick(night.whiteWolf.targets) ?? null) : null });
+      }
+      if (night?.raven) {
+        actions.push({ type: 'raven.pick', target: rng() < 0.6 ? (pick(night.raven.targets) ?? null) : null });
+      }
+      if (me.card?.usableNow && rng() < 0.3) {
+        const others = v.players.filter((p) => p.alive && p.id !== id).map((p) => p.id);
+        actions.push({ type: 'card.use', target: pick(others), message: 'Je vous observe.' });
+      }
       if (me.mustShoot) {
         actions.push({ type: 'hunter.shoot', target: pick(v.players.filter((p) => p.alive).map((p) => p.id))! });
       }
-      if (v.phase.name === 'vote' && v.phase.stage === 'open' && me.alive && me.myVote === undefined) {
+      if (v.phase.name === 'vote' && v.phase.stage === 'open' && me.alive && me.canVote && me.myVote === undefined) {
         const others = v.players.filter((p) => p.alive && p.id !== id).map((p) => p.id);
         actions.push({ type: 'vote', target: rng() < 0.15 ? null : (pick(others) ?? null) });
       }

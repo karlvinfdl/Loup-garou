@@ -21,7 +21,7 @@ export type RoleId =
 export type Camp = 'village' | 'loups' | 'solo';
 
 /** Qui a gagné la partie. */
-export type Winner = 'village' | 'loups';
+export type Winner = 'village' | 'loups' | 'loup-blanc' | 'amoureux' | 'personne';
 
 export type SfxId =
   | 'amb_night'
@@ -56,7 +56,20 @@ export interface GameOptions {
   specialRoles: RoleId[] | null;
 }
 
-export type DeathCause = 'wolves' | 'poison' | 'vote' | 'hunter';
+export type DeathCause = 'wolves' | 'poison' | 'vote' | 'hunter' | 'grief' | 'white_wolf' | 'gun' | 'trap';
+
+/** Cartes secrètes (les noms collent aux images : items/{id}.webp). */
+export type CardId =
+  | 'fusil'
+  | 'protection'
+  | 'chouette'
+  | 'double'
+  | 'baillon'
+  | 'lettre'
+  | 'piege'
+  | 'amulette'
+  | 'somnambule'
+  | 'deguisement';
 
 /** Actions qu'un joueur envoie depuis son téléphone. */
 export type Action =
@@ -66,7 +79,12 @@ export type Action =
   | { type: 'seer.done' }
   | { type: 'witch.decide'; save: boolean; poison: PlayerId | null }
   | { type: 'hunter.shoot'; target: PlayerId }
-  | { type: 'vote'; target: PlayerId | null };
+  | { type: 'vote'; target: PlayerId | null }
+  | { type: 'cupid.pick'; a: PlayerId; b: PlayerId }
+  | { type: 'guardian.protect'; target: PlayerId }
+  | { type: 'whiteWolf.pick'; target: PlayerId | null }
+  | { type: 'raven.pick'; target: PlayerId | null }
+  | { type: 'card.use'; target?: PlayerId; message?: string };
 
 /** Boutons de l'appareil narrateur pendant le débat. */
 export type NarratorAction = { type: 'debate.addTime' } | { type: 'debate.skip' };

@@ -2,7 +2,10 @@
 // Chaque transition prépare des répliques ; la suite se déclenche quand le narrateur a fini.
 
 import {
+  CARDS,
   DYNAMIC,
+  RAVEN_KEY,
+  RAVEN_VOTES,
   ROLE_REGISTRY,
   SETTINGS,
   getRole,
@@ -13,12 +16,22 @@ import {
   type NightStepDef,
   type PhaseName,
   type PlayerId,
+  type PlayerState,
   type RoleDef,
   type RoleId,
   type Stage,
+  type WinConditionDef,
   type Winner,
 } from '@lg/shared';
+import { drawSecretCard, logCardUse } from './secretCards';
 import { makeCtx, toCue, type Line, type Tx } from './tx';
+
+/** Une mort à annoncer ; `text` remplace la phrase habituelle (ex. coup de fusil). */
+export interface Death {
+  id: PlayerId;
+  cause: DeathCause;
+  text?: string;
+}
 
 // ---------- outils ----------
 
@@ -43,7 +56,7 @@ function rolesInGame(tx: Tx): RoleDef[] {
   return [...ids].map(getRole);
 }
 
-function setPhase(
+export function setPhase(
   tx: Tx,
   name: PhaseName,
   stage: Stage,
@@ -60,6 +73,13 @@ function setPhase(
 
 function pickLine(ids: NarrationId[], tx: Tx): NarrationId {
   return pickRandom(ids, tx.rng) ?? ids[0]!;
+}
+
+const nightNumber = (tx: Tx) => tx.s.night?.number ?? 0;
+const findPlayer = (tx: Tx, id: PlayerId) => tx.s.players.find((p) => p.id === id);
+
+export function highlight(tx: Tx, text: string): void {
+  tx.s.highlights = [...tx.s.highlights, text];
 }
 
 // ---------- narrateur ----------
@@ -92,7 +112,7 @@ function revealDeath(tx: Tx, seq: number): void {
   if (id === undefined) return;
   const { [seq]: _done, ...rest } = tx.s.pendingReveals;
   tx.s.pendingReveals = rest;
-  const p = tx.s.players.find((x) => x.id === id);
+  const p = findPlayer(tx, id);
   if (p?.death) p.death = { ...p.death, announced: true };
 }
 
@@ -115,6 +135,8 @@ function run(tx: Tx, next: Next): void {
     case 'debateOpen':
       tx.s.debateWarned = false;
       return setPhase(tx, 'debate', 'open', { deadline: tx.now + tx.s.options.debateMinutes * 60_000 });
+    case 'debateResume':
+      return resumeDebate(tx);
     case 'voteOpen':
       tx.s.vote = { ballots: {} };
       return setPhase(tx, 'vote', 'open', { deadline: tx.now + SETTINGS.voteTimeoutMs });
@@ -140,9 +162,11 @@ export function maybeStartNight(tx: Tx): void {
 // ---------- nuit ----------
 
 function startNight(tx: Tx): void {
-  const number = (tx.s.night?.number ?? 0) + 1;
+  const number = nightNumber(tx) + 1;
   tx.s.night = { number, steps: [], current: -1, attack: null, shields: [], kills: [], data: {} };
   tx.s.vote = null;
+  tx.s.day = null;
+  tx.s.debatePause = null;
   const ctx = makeCtx(tx);
   const unique = new Map(rolesInGame(tx).flatMap((r) => (r.night ?? []).map((s) => [s.id, s] as const)));
   tx.s.night.steps = [...unique.values()]
@@ -184,74 +208,162 @@ export function closeStep(tx: Tx): void {
   const def = currentStep(tx);
   if (!def) return;
   setPhase(tx, 'night', 'outro', { step: def.id });
-  say(tx, [def.outro(makeCtx(tx))], 'stepNext');
+  const outro = def.outro(makeCtx(tx));
+  say(tx, Array.isArray(outro) ? outro : [outro], 'stepNext');
 }
 
-// ---------- aube et morts ----------
+// ---------- aube ----------
+
+/**
+ * L'attaque des loups (ordre du brief) : piège, protections (salvateur, potion de vie),
+ * pouvoirs de rôle (chaperon rouge, ancien), carte Protection ; sinon la cible meurt.
+ */
+function resolveAttack(tx: Tx, target: PlayerState, lines: Line[], deaths: Death[]): void {
+  const ctx = makeCtx(tx);
+  const night = nightNumber(tx);
+  const trap = tx.s.traps.find((t) => t.target === target.id && t.night === night);
+  if (trap) {
+    const wolf = pickRandom(
+      ctx.alive().filter((p) => ctx.isWolfPack(p.id)),
+      tx.rng,
+    );
+    lines.push({ audioId: 'trap_used' });
+    if (wolf) deaths.push({ id: wolf.id, cause: 'trap' });
+    highlight(tx, `Nuit ${night} : le piège devant ${target.name} a eu raison d’un loup.`);
+    return;
+  }
+  if (tx.s.night?.shields.includes(target.id)) {
+    highlight(tx, `Nuit ${night} : les loups ont attaqué ${target.name}, mais quelqu’un l’a protégé.`);
+    return;
+  }
+  if (target.role && getRole(target.role).onAttacked?.(ctx, target)) {
+    highlight(tx, `Nuit ${night} : les loups ont attaqué ${target.name}, qui a survécu.`);
+    return;
+  }
+  const card = tx.s.cards[target.id];
+  if (card && CARDS[card.id].protects) {
+    logCardUse(tx, target.id, `a survécu à une attaque des loups la nuit ${night}`);
+    lines.push({ audioId: 'protection_used' });
+    return;
+  }
+  deaths.push({ id: target.id, cause: 'wolves' });
+}
 
 function dawn(tx: Tx): void {
   const night = tx.s.night;
   if (!night) throw new Error('Pas de nuit en cours');
-  const deaths: Array<{ id: PlayerId; cause: DeathCause }> = [];
-  if (night.attack !== null && !night.shields.includes(night.attack)) {
-    deaths.push({ id: night.attack, cause: 'wolves' });
-  }
+  const lines: Line[] = [];
+  const deaths: Death[] = [];
+  const attacked = night.attack !== null ? findPlayer(tx, night.attack) : undefined;
+  if (attacked?.alive) resolveAttack(tx, attacked, lines, deaths);
   for (const kill of night.kills) {
     if (!deaths.some((d) => d.id === kill.id)) deaths.push(kill);
   }
+  tx.s.traps = tx.s.traps.filter((t) => t.night > night.number);
 
   setPhase(tx, 'dawn', 'done');
   tx.s.afterDeaths = 'debate';
-  const lines: Line[] = [{ audioId: pickLine(['day_1', 'day_2', 'day_3'], tx), sfx: 'rooster', ambient: 'amb_day' }];
   const deathLines = killPlayers(tx, deaths);
-  lines.push(...(deathLines.length > 0 ? deathLines : [{ audioId: pickLine(['no_death_1', 'no_death_2'], tx) }]));
-  say(tx, lines, 'afterDeaths');
+  if (deathLines.length === 0) lines.push({ audioId: pickLine(['no_death_1', 'no_death_2'], tx) });
+
+  // L'accusé du corbeau (s'il a survécu à la nuit) part au vote avec 2 voix contre lui.
+  const ravenMemory = tx.s.roleData[RAVEN_KEY] as { accused: PlayerId | null } | undefined;
+  const accused = ravenMemory?.accused ?? null;
+  if (ravenMemory) tx.s.roleData[RAVEN_KEY] = { accused: null };
+  tx.s.day = { raven: accused && findPlayer(tx, accused)?.alive ? accused : null, gagged: null, letters: [] };
+
+  const dayLine: Line = { audioId: pickLine(['day_1', 'day_2', 'day_3'], tx), sfx: 'rooster', ambient: 'amb_day' };
+  say(tx, [dayLine, ...lines, ...deathLines], 'afterDeaths');
 }
+
+// ---------- morts ----------
 
 const DEATH_TEXT: Record<DeathCause, (name: string, role: RoleId) => string> = {
   wolves: DYNAMIC.foundDead,
   poison: DYNAMIC.foundDead,
+  white_wolf: DYNAMIC.foundDead,
+  trap: DYNAMIC.foundDead,
   vote: DYNAMIC.votedOut,
   hunter: DYNAMIC.hunterShot,
+  grief: DYNAMIC.grief,
+  gun: DYNAMIC.foundDead,
 };
 
-/** Tue les joueurs, prépare les annonces (une cloche par mort) et note les effets (tir du chasseur). */
-export function killPlayers(tx: Tx, deaths: ReadonlyArray<{ id: PlayerId; cause: DeathCause }>): Line[] {
+const SHOT_CAUSES: ReadonlyArray<DeathCause> = ['hunter', 'gun'];
+
+/**
+ * Tue les joueurs et prépare les annonces (une cloche par mort), avec les morts en chaîne
+ * (chagrin des amoureux), l'amulette, et les tirs du chasseur à venir.
+ */
+export function killPlayers(tx: Tx, deaths: ReadonlyArray<Death>): Line[] {
   const ctx = makeCtx(tx);
-  const nightNumber = tx.s.night?.number ?? 0;
   const lines: Line[] = [];
-  for (const death of deaths) {
-    const p = tx.s.players.find((x) => x.id === death.id);
+  const queue = [...deaths];
+  for (let death = queue.shift(); death !== undefined; death = queue.shift()) {
+    const p = findPlayer(tx, death.id);
     if (!p || !p.alive || p.role === null) continue;
+    const role = p.role;
     p.alive = false;
-    p.death = { cause: death.cause, night: nightNumber, announced: false };
+    p.death = { cause: death.cause, night: nightNumber(tx), announced: false };
     lines.push({
-      sfx: death.cause === 'hunter' ? 'gunshot' : 'bell',
-      ttsText: DEATH_TEXT[death.cause](p.name, p.role),
+      sfx: SHOT_CAUSES.includes(death.cause) ? 'gunshot' : 'bell',
+      ttsText: death.text ?? DEATH_TEXT[death.cause](p.name, role),
       reveals: p.id,
     });
-    for (const effect of getRole(p.role).onDeath?.(ctx, p, death.cause) ?? []) {
+    if (death.cause === 'grief') highlight(tx, `${p.name} est mort de chagrin après la mort de son amour.`);
+
+    const card = tx.s.cards[p.id];
+    if (card && death.cause === 'wolves' && CARDS[card.id].revealsWolf) {
+      const wolf = pickRandom(
+        ctx.alive().filter((w) => ctx.isWolfPack(w.id)),
+        tx.rng,
+      );
+      if (wolf) {
+        lines.push({ ttsText: DYNAMIC.amulet(p.name, wolf.name) });
+        logCardUse(tx, p.id, `a révélé en mourant que ${wolf.name} était un loup`);
+      }
+    }
+    // Les morts ne gardent pas leur carte (l'historique reste pour la fin).
+    const { [p.id]: _gone, ...others } = tx.s.cards;
+    tx.s.cards = others;
+
+    for (const effect of getRole(role).onDeath?.(ctx, p, death.cause) ?? []) {
       if (effect.kind === 'shoot') tx.s.shooters = [...tx.s.shooters, p.id];
     }
+    for (const r of rolesInGame(tx)) queue.push(...(r.afterAnyDeath?.(ctx, p) ?? []));
   }
   return lines;
 }
 
+// ---------- victoire ----------
+
+/** Plus personne en vie : égalité (décision de Karlvin). */
+const NOBODY_WINS: WinConditionDef = {
+  winner: 'personne',
+  priority: 0,
+  check: (ctx) => ctx.alive().length === 0,
+};
+
 function checkVictory(tx: Tx): Winner | null {
   const ctx = makeCtx(tx);
-  const conditions = rolesInGame(tx)
-    .map((r) => r.winCondition)
-    .filter((c) => c !== undefined)
-    .sort((a, b) => a.priority - b.priority);
-  return conditions.find((c) => c.check(ctx))?.winner ?? null;
+  const conditions = new Set<WinConditionDef>([NOBODY_WINS]);
+  for (const role of rolesInGame(tx)) {
+    if (role.winCondition) conditions.add(role.winCondition);
+    for (const extra of role.extraWins ?? []) conditions.add(extra);
+  }
+  const sorted = [...conditions].sort((a, b) => a.priority - b.priority);
+  return sorted.find((c) => c.check(ctx))?.winner ?? null;
 }
 
 const WIN_LINES: Record<Winner, Line> = {
   village: { audioId: 'village_wins', sfx: 'village_win', ambient: null },
   loups: { audioId: 'wolves_win', sfx: 'wolves_win', ambient: null },
+  'loup-blanc': { audioId: 'white_wolf_wins', sfx: 'wolves_win', ambient: null },
+  amoureux: { audioId: 'lovers_win', sfx: 'village_win', ambient: null },
+  personne: { audioId: 'nobody_wins', sfx: 'bell', ambient: null },
 };
 
-/** Après les annonces : tirs du chasseur, puis victoire, puis la suite (débat ou nuit). */
+/** Après les annonces : tirs du chasseur, puis victoire, puis la suite (débat, nuit ou reprise du débat). */
 function afterDeaths(tx: Tx): void {
   const [shooter, ...others] = tx.s.shooters;
   const someoneToShoot = tx.s.players.some((p) => p.alive);
@@ -270,10 +382,14 @@ function afterDeaths(tx: Tx): void {
     return;
   }
   if (tx.s.afterDeaths === 'debate') startDebate(tx);
+  else if (tx.s.afterDeaths === 'debateResume') resumeDebate(tx);
   else startNight(tx);
 }
 
 export function shoot(tx: Tx, target: PlayerId): void {
+  const shooter = findPlayer(tx, tx.s.phase.actor ?? '');
+  const victim = findPlayer(tx, target);
+  if (shooter && victim) highlight(tx, `Le chasseur ${shooter.name} a abattu ${victim.name} dans un dernier souffle.`);
   const lines = killPlayers(tx, [{ id: target, cause: 'hunter' }]);
   setPhase(tx, 'hunter', 'done');
   say(tx, lines, 'afterDeaths');
@@ -284,8 +400,23 @@ export function shoot(tx: Tx, target: PlayerId): void {
 function startDebate(tx: Tx): void {
   setPhase(tx, 'debate', 'intro');
   tx.s.debateWarned = false;
-  const id = `debate_${tx.s.options.debateMinutes}` as NarrationId;
-  say(tx, [{ audioId: id }], 'debateOpen');
+  const lines: Line[] = [];
+  if (tx.s.options.secretCards === 'screen') {
+    const card = drawSecretCard(tx);
+    if (card) lines.push(card);
+  }
+  const accused = tx.s.day?.raven ? findPlayer(tx, tx.s.day.raven) : undefined;
+  if (accused?.alive) lines.push({ ttsText: DYNAMIC.raven(accused.name) });
+  lines.push({ audioId: `debate_${tx.s.options.debateMinutes}` as NarrationId });
+  say(tx, lines, 'debateOpen');
+}
+
+/** Après un coup de fusil : le débat reprend là où il s'était arrêté. */
+function resumeDebate(tx: Tx): void {
+  const remaining = tx.s.debatePause ?? 0;
+  tx.s.debatePause = null;
+  tx.s.afterDeaths = 'night';
+  setPhase(tx, 'debate', 'open', { deadline: tx.now + remaining });
 }
 
 export function goVote(tx: Tx): void {
@@ -293,12 +424,23 @@ export function goVote(tx: Tx): void {
   say(tx, [{ audioId: 'vote', sfx: 'drumroll' }], 'voteOpen');
 }
 
-/** Majorité relative ; égalité ou aucune voix = personne n'est éliminé. */
+/** Poids d'un bulletin : 2 avec le Bulletin double (la carte est alors utilisée). */
+function ballotWeight(tx: Tx, voter: PlayerId, target: PlayerId): number {
+  const card = tx.s.cards[voter];
+  const weight = card ? (CARDS[card.id].voteWeight ?? 1) : 1;
+  if (weight !== 1) logCardUse(tx, voter, `a voté double contre ${findPlayer(tx, target)?.name ?? '?'}`);
+  return weight;
+}
+
+/** Majorité relative, avec le corbeau (+2) et le bulletin double ; égalité = personne n'est éliminé. */
 export function tally(tx: Tx): void {
   const counts: Record<PlayerId, number> = {};
-  for (const target of Object.values(tx.s.vote?.ballots ?? {})) {
-    if (target !== null) counts[target] = (counts[target] ?? 0) + 1;
+  for (const [voter, target] of Object.entries(tx.s.vote?.ballots ?? {})) {
+    if (target !== null) counts[target] = (counts[target] ?? 0) + ballotWeight(tx, voter, target);
   }
+  const accused = tx.s.day?.raven;
+  if (accused && findPlayer(tx, accused)?.alive) counts[accused] = (counts[accused] ?? 0) + RAVEN_VOTES;
+
   const max = Math.max(0, ...Object.values(counts));
   const top = Object.keys(counts).filter((id) => counts[id] === max);
   const eliminated = max > 0 && top.length === 1 ? top[0]! : null;
@@ -306,7 +448,18 @@ export function tally(tx: Tx): void {
   tx.s.lastVote = { counts, eliminated };
   tx.s.vote = null;
   tx.s.afterDeaths = 'night';
+  if (tx.s.day) tx.s.day = { ...tx.s.day, raven: null, gagged: null };
   setPhase(tx, 'verdict', 'done');
-  const lines = eliminated ? killPlayers(tx, [{ id: eliminated, cause: 'vote' }]) : [{ audioId: 'no_vote' as const }];
-  say(tx, lines, 'afterDeaths');
+  say(tx, verdictLines(tx, eliminated), 'afterDeaths');
+}
+
+function verdictLines(tx: Tx, eliminated: PlayerId | null): Line[] {
+  const p = eliminated ? findPlayer(tx, eliminated) : undefined;
+  if (!p || !p.role) return [{ audioId: 'no_vote' }];
+  if (getRole(p.role).onVotedOut?.(makeCtx(tx), p)) {
+    tx.s.revealed = [...tx.s.revealed, p.id];
+    highlight(tx, `${p.name}, l’idiot du village, a été épargné par le vote.`);
+    return [{ ttsText: DYNAMIC.idiot(p.name) }];
+  }
+  return killPlayers(tx, [{ id: p.id, cause: 'vote' }]);
 }

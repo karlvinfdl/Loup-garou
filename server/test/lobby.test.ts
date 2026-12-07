@@ -37,7 +37,7 @@ describe('création et salle d’attente', () => {
     const engine = newGame(5);
     expect(engine.setOptions({ debateMinutes: 4 as never })).toMatchObject({ error: 'badOption' });
     expect(engine.setOptions({ wolves: 0 })).toMatchObject({ error: 'badOption' });
-    expect(engine.setOptions({ specialRoles: ['cupidon'] })).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ specialRoles: ['loup'] as never })).toMatchObject({ error: 'badOption' });
     expect(engine.setOptions({ specialRoles: ['voyante', 'voyante'] })).toMatchObject({ error: 'badOption' });
     expect(engine.setOptions({ inconnu: 1 } as never)).toMatchObject({ error: 'badOption' });
     expect(engine.snapshot.options).toEqual(DEFAULT_OPTIONS);
@@ -99,7 +99,8 @@ describe('distribution automatique (section 5)', () => {
   it('suit le tableau du brief avec les rôles déjà codés', () => {
     expect(suggestComposition(5)).toEqual({ wolves: 1, specials: ['voyante'], villagers: 3 });
     expect(suggestComposition(6)).toEqual({ wolves: 1, specials: ['voyante', 'sorciere'], villagers: 3 });
-    expect(suggestComposition(8)).toEqual({ wolves: 2, specials: ['voyante', 'sorciere', 'chasseur'], villagers: 3 });
+    expect(suggestComposition(8)).toEqual({ wolves: 2, specials: ['voyante', 'sorciere', 'chasseur', 'petite-fille'], villagers: 2 });
+    expect(suggestComposition(13).specials).toContain('loup-blanc');
     expect(suggestComposition(10).wolves).toBe(2);
     expect(suggestComposition(12).wolves).toBe(3);
     expect(suggestComposition(15).wolves).toBe(3);

@@ -2,6 +2,7 @@
 
 import { SETTINGS, pickRandom, type Action, type ErrorCode, type NarratorAction, type PlayerId } from '@lg/shared';
 import { closeStep, currentStep, goVote, maybeStartNight, playNext, shoot, tally } from './flow';
+import { useCard } from './secretCards';
 import { announce, makeCtx, type Tx } from './tx';
 
 /** Boutons du narrateur pendant le débat : +30 s, ou passer au vote. */
@@ -42,6 +43,9 @@ export function applyAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCo
     case 'vote':
       return castVote(tx, playerId, action.target);
 
+    case 'card.use':
+      return useCard(tx, playerId, action);
+
     default:
       return nightAction(tx, playerId, action);
   }
@@ -52,13 +56,16 @@ function castVote(tx: Tx, voterId: PlayerId, target: PlayerId | null): ErrorCode
   const voter = tx.s.players.find((x) => x.id === voterId);
   if (phase.name !== 'vote' || phase.stage !== 'open' || !tx.s.vote) return 'notNow';
   if (!voter?.alive) return 'dead';
+  if (tx.s.revealed.includes(voterId)) return 'idiotNoVote';
   if (voterId in tx.s.vote.ballots) return 'alreadyDone';
   if (target !== null) {
     const t = tx.s.players.find((x) => x.id === target);
     if (!t || !t.alive || t.id === voterId) return 'badTarget';
   }
   tx.s.vote.ballots[voterId] = target;
-  const everyone = tx.s.players.filter((x) => x.alive).every((x) => x.id in (tx.s.vote?.ballots ?? {}));
+  const everyone = tx.s.players
+    .filter((x) => x.alive && !tx.s.revealed.includes(x.id))
+    .every((x) => x.id in (tx.s.vote?.ballots ?? {}));
   if (everyone) tally(tx);
   return null;
 }
