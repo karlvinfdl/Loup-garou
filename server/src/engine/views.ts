@@ -31,11 +31,11 @@ function compositionView(s: GameState): CompositionView | null {
  * Anti-triche : la nuit, personne ne doit savoir si un rôle joue vraiment ou si on attend pour rien.
  * L'attente « fake » est montrée comme « open », et seul celui qui agit voit le minuteur.
  */
-function phaseView(tx: Tx, viewerId: PlayerId): Phase {
+function phaseView(tx: Tx, viewerId: PlayerId | null): Phase {
   const phase = tx.s.phase;
   if (phase.name !== 'night') return { ...phase };
   const def = currentStep(tx);
-  const isActor = phase.stage === 'open' && def !== null && def.actors(makeCtx(tx)).includes(viewerId);
+  const isActor = phase.stage === 'open' && def !== null && def.actors(makeCtx(tx)).includes(viewerId ?? '');
   return {
     ...phase,
     stage: phase.stage === 'fake' ? 'open' : phase.stage,
@@ -43,7 +43,7 @@ function phaseView(tx: Tx, viewerId: PlayerId): Phase {
   };
 }
 
-function meView(tx: Tx, viewerId: PlayerId): MeView | null {
+function meView(tx: Tx, viewerId: PlayerId | null): MeView | null {
   const s = tx.s;
   const me = s.players.find((p) => p.id === viewerId);
   if (!me) return null;
@@ -68,7 +68,7 @@ function meView(tx: Tx, viewerId: PlayerId): MeView | null {
   };
 }
 
-export function buildView(state: GameState, viewerId: PlayerId, now: number): PlayerView {
+export function buildView(state: GameState, viewerId: PlayerId | null, now: number): PlayerView {
   // Copie : les étapes de nuit peuvent créer leur mémoire en la lisant.
   const tx: Tx = { s: structuredClone(state), now, rng: () => 0.5, cues: [] };
   const s = tx.s;
@@ -76,7 +76,6 @@ export function buildView(state: GameState, viewerId: PlayerId, now: number): Pl
   return {
     code: s.code,
     serverNow: now,
-    hostId: s.hostId,
     phase: phaseView(tx, viewerId),
     players: s.players.map((p) => {
       // Une mort reste secrète tant que le narrateur ne l'a pas annoncée.
@@ -85,7 +84,6 @@ export function buildView(state: GameState, viewerId: PlayerId, now: number): Pl
         id: p.id,
         name: p.name,
         alive: !publiclyDead,
-        isHost: p.id === s.hostId,
         ready: p.ready,
         role: publiclyDead || ended ? p.role : null,
       };

@@ -1,7 +1,7 @@
 // Codes d'erreur renvoyés par le moteur, avec un message simple pour le joueur.
 
 export const ERRORS = {
-  notHost: 'Seul l’hôte peut faire ça.',
+  notNarrator: 'Seul l’appareil narrateur peut faire ça.',
   notInLobby: 'La partie a déjà commencé.',
   nameEmpty: 'Écris ton prénom.',
   nameTooLong: 'Ce prénom est trop long.',
@@ -9,7 +9,6 @@ export const ERRORS = {
   idTaken: 'Ce joueur est déjà dans la partie.',
   gameFull: 'La partie est pleine.',
   unknownPlayer: 'Joueur inconnu.',
-  cannotKickHost: 'L’hôte ne peut pas se retirer lui-même.',
   badOption: 'Réglage invalide.',
   tooFewPlayers: 'Il manque des joueurs pour lancer la partie.',
   tooManyPlayers: 'Il y a trop de joueurs.',
@@ -22,6 +21,14 @@ export const ERRORS = {
   badTarget: 'Cible impossible.',
   alreadyDone: 'C’est déjà fait.',
   potionUsed: 'Cette potion est déjà utilisée.',
+  // Connexion et salles
+  roomNotFound: 'Aucune partie avec ce code.',
+  badToken: 'Ta place dans cette partie n’existe plus.',
+  badRequest: 'Demande invalide.',
+  notInRoom: 'Tu n’es dans aucune partie.',
+  tooManyBots: 'Pas plus de robots.',
+  noBot: 'Il n’y a pas de robot à retirer.',
+  serverFull: 'Le serveur est plein, réessaie plus tard.',
 } as const;
 
 export type ErrorCode = keyof typeof ERRORS;

@@ -91,7 +91,6 @@ export interface Speech {
 
 export interface GameState {
   code: string;
-  hostId: PlayerId;
   options: GameOptions;
   players: PlayerState[];
   phase: Phase;

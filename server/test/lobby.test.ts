@@ -5,9 +5,10 @@ import { DEFAULT_OPTIONS } from '../src/engine/lobby';
 import { Clock, HOST, newGame, settle } from './helpers';
 
 describe('création et salle d’attente', () => {
-  it('refuse un hôte sans prénom', () => {
-    const res = createGame({ code: 'ABCD', host: { id: 'h', name: '   ' } });
-    expect(res.ok).toBe(false);
+  it('une nouvelle partie est vide : le narrateur n’est pas un joueur', () => {
+    const engine = createGame({ code: 'ABCD' });
+    expect(engine.snapshot.players).toEqual([]);
+    expect(engine.viewFor(null, 0).me).toBeNull();
   });
 
   it('nettoie les prénoms et refuse les doublons (sans tenir compte des majuscules)', () => {
@@ -25,49 +26,46 @@ describe('création et salle d’attente', () => {
     expect(engine.join('x', 'Dix-neuf')).toMatchObject({ ok: false, error: 'gameFull' });
   });
 
-  it('seul l’hôte retire un joueur, et jamais lui-même', () => {
+  it('le narrateur retire un joueur de la salle d’attente', () => {
     const engine = newGame(3);
-    expect(engine.kick('p1', 'p2')).toMatchObject({ ok: false, error: 'notHost' });
-    expect(engine.kick(HOST, HOST)).toMatchObject({ ok: false, error: 'cannotKickHost' });
-    expect(engine.kick(HOST, 'p2').ok).toBe(true);
+    expect(engine.kick('inconnu')).toMatchObject({ ok: false, error: 'unknownPlayer' });
+    expect(engine.kick('p2').ok).toBe(true);
     expect(engine.snapshot.players.map((p) => p.id)).toEqual([HOST, 'p1']);
   });
 
-  it('vérifie les réglages de l’hôte', () => {
+  it('vérifie les réglages du narrateur', () => {
     const engine = newGame(5);
-    expect(engine.setOptions('p1', { debateMinutes: 3 })).toMatchObject({ ok: false, error: 'notHost' });
-    expect(engine.setOptions(HOST, { debateMinutes: 4 as never })).toMatchObject({ error: 'badOption' });
-    expect(engine.setOptions(HOST, { wolves: 0 })).toMatchObject({ error: 'badOption' });
-    expect(engine.setOptions(HOST, { specialRoles: ['cupidon'] })).toMatchObject({ error: 'badOption' });
-    expect(engine.setOptions(HOST, { specialRoles: ['voyante', 'voyante'] })).toMatchObject({ error: 'badOption' });
-    expect(engine.setOptions(HOST, { inconnu: 1 } as never)).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ debateMinutes: 4 as never })).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ wolves: 0 })).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ specialRoles: ['cupidon'] })).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ specialRoles: ['voyante', 'voyante'] })).toMatchObject({ error: 'badOption' });
+    expect(engine.setOptions({ inconnu: 1 } as never)).toMatchObject({ error: 'badOption' });
     expect(engine.snapshot.options).toEqual(DEFAULT_OPTIONS);
 
-    expect(engine.setOptions(HOST, { debateMinutes: 5, seerMode: 'real', wolves: 1 }).ok).toBe(true);
+    expect(engine.setOptions({ debateMinutes: 5, seerMode: 'real', wolves: 1 }).ok).toBe(true);
     expect(engine.snapshot.options).toMatchObject({ debateMinutes: 5, seerMode: 'real', wolves: 1 });
   });
 
-  it('ne lance pas sans 5 joueurs, ni sans être l’hôte', () => {
+  it('ne lance pas sans 5 joueurs', () => {
     const clock = new Clock();
-    expect(newGame(4).start(HOST, clock.now)).toMatchObject({ ok: false, error: 'tooFewPlayers' });
-    expect(newGame(5).start('p1', clock.now)).toMatchObject({ ok: false, error: 'notHost' });
+    expect(newGame(4).start(clock.now)).toMatchObject({ ok: false, error: 'tooFewPlayers' });
   });
 
   it('refuse une composition impossible', () => {
     const engine = newGame(5, { wolves: 5 });
-    expect(engine.start(HOST, 0)).toMatchObject({ ok: false, error: 'badComposition' });
+    expect(engine.start(0)).toMatchObject({ ok: false, error: 'badComposition' });
   });
 
   it('refuse autant de loups que d’autres joueurs (ils auraient déjà gagné)', () => {
     const engine = newGame(6, { wolves: 3 });
-    expect(engine.start(HOST, 0)).toMatchObject({ ok: false, error: 'tooManyWolves' });
+    expect(engine.start(0)).toMatchObject({ ok: false, error: 'tooManyWolves' });
     expect(engine.viewFor(HOST, 0).composition?.warning).toMatch(/Trop de loups/);
   });
 
   it('distribue les rôles et ouvre la découverte des cartes avec l’intro', () => {
     const clock = new Clock();
     const engine = newGame(6);
-    expect(engine.start(HOST, clock.now).ok).toBe(true);
+    expect(engine.start(clock.now).ok).toBe(true);
     const roles = engine.snapshot.players.map((p) => p.role).sort();
     expect(roles).toEqual(['loup', 'sorciere', 'villageois', 'villageois', 'villageois', 'voyante']);
     expect(engine.snapshot.phase).toMatchObject({ name: 'reveal', stage: 'intro' });
@@ -78,7 +76,7 @@ describe('création et salle d’attente', () => {
   it('commence la nuit seulement quand tout le monde a vu sa carte et que l’intro est finie', () => {
     const clock = new Clock();
     const engine = newGame(5);
-    engine.start(HOST, clock.now);
+    engine.start(clock.now);
     for (const p of engine.snapshot.players) engine.submitAction(p.id, { type: 'ready' }, clock.now);
     expect(engine.snapshot.phase.name).toBe('reveal'); // l'intro parle encore
     settle(engine, clock);
@@ -88,7 +86,7 @@ describe('création et salle d’attente', () => {
   it('attend le dernier joueur avant la nuit', () => {
     const clock = new Clock();
     const engine = newGame(5);
-    engine.start(HOST, clock.now);
+    engine.start(clock.now);
     settle(engine, clock);
     for (const p of engine.snapshot.players.slice(1)) engine.submitAction(p.id, { type: 'ready' }, clock.now);
     expect(engine.snapshot.phase).toMatchObject({ name: 'reveal', stage: 'open' });

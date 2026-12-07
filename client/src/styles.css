@@ -1,0 +1,346 @@
+/* Style du brief : indigo nuit, or lunaire, rouge sang ; Grenze Gotisch + Manrope. */
+:root {
+  --night: #0d1230;
+  --night-2: #161d47;
+  --night-3: #222a5c;
+  --moon: #f3d36b;
+  --blood: #e0414b;
+  --paper: #f6f1e3;
+  --muted: #a9adc8;
+  --radius: 14px;
+  --tap: 48px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--night);
+  color: var(--paper);
+  font-family: 'Manrope', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+.title,
+.phase,
+.big-code,
+.role {
+  font-family: 'Grenze Gotisch', Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin: 1.2rem 0 0.5rem;
+  color: var(--moon);
+}
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.screen.center {
+  display: grid;
+  place-items: center;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  background: radial-gradient(circle at 50% 12%, #2c3570 0%, var(--night) 60%);
+}
+
+.title {
+  font-size: clamp(3rem, 16vw, 4.5rem);
+  text-align: center;
+  color: var(--moon);
+  margin: 0;
+  text-shadow: 0 0 24px rgba(243, 211, 107, 0.35);
+}
+
+.tagline {
+  text-align: center;
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.row > * {
+  flex: 1;
+}
+
+button {
+  min-height: var(--tap);
+  padding: 0.6rem 1.1rem;
+  border: 2px solid var(--night-3);
+  border-radius: var(--radius);
+  background: var(--night-2);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--moon);
+  outline-offset: 2px;
+}
+
+button.primary {
+  background: var(--moon);
+  border-color: var(--moon);
+  color: var(--night);
+  font-size: 1.1rem;
+}
+
+button.danger {
+  border-color: var(--blood);
+  color: #ffb3b8;
+}
+
+button.small {
+  min-height: 40px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+input {
+  min-height: var(--tap);
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--night-3);
+  background: #0a0e26;
+  color: var(--paper);
+  font: inherit;
+}
+
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  font-size: 1.6rem;
+  text-align: center;
+  font-weight: 800;
+}
+
+.error {
+  color: #ffb3b8;
+  background: rgba(224, 65, 75, 0.15);
+  border-left: 4px solid var(--blood);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.warning {
+  color: var(--moon);
+  margin: 0.4rem 0 0;
+}
+
+.hint,
+.muted,
+.label {
+  color: var(--muted);
+}
+
+.label {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+}
+
+.center {
+  text-align: center;
+}
+
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  text-align: center;
+  background: var(--blood);
+  color: white;
+  font-weight: 700;
+}
+
+.banner.info {
+  background: var(--night-3);
+}
+
+/* Salle d'attente */
+.lobby-head {
+  text-align: center;
+}
+
+.big-code,
+.code {
+  color: var(--moon);
+  letter-spacing: 0.15em;
+}
+
+.big-code {
+  font-size: 4rem;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.qr {
+  width: min(240px, 70vw);
+  border-radius: var(--radius);
+  margin: 0.5rem auto;
+  display: block;
+}
+
+.players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.players li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0.3rem 0.4rem 0.3rem 0.9rem;
+  background: var(--night-2);
+  border-radius: var(--radius);
+}
+
+.players li.dead {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.player-name {
+  flex: 1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--night-3);
+  color: var(--moon);
+  white-space: nowrap;
+}
+
+.badge.robot {
+  color: var(--muted);
+}
+
+/* Partie */
+.game.is-night {
+  background: linear-gradient(#070a1c, var(--night));
+}
+
+.game.is-day {
+  background: linear-gradient(#2a3160, var(--night) 70%);
+}
+
+.subtitle {
+  min-height: 3.2em;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius);
+  font-style: italic;
+}
+
+.phase {
+  font-size: 2.6rem;
+  color: var(--moon);
+  margin: 0.8rem 0;
+  text-align: center;
+}
+
+.my-card {
+  text-align: center;
+  padding: 1rem;
+  border: 2px solid var(--night-3);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.role {
+  font-size: 2.2rem;
+  margin: 0;
+}
+
+.winner {
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--moon);
+}
+
+/* Appareil narrateur : lisible de loin, posé sur la table. */
+.narrator {
+  max-width: 720px;
+}
+
+.narrator .qr {
+  width: min(320px, 70vw);
+}
+
+.subtitle.big {
+  font-size: clamp(1.3rem, 4vw, 2rem);
+  font-style: normal;
+  text-align: center;
+  padding: 1rem 1.2rem;
+}

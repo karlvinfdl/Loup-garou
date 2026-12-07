@@ -1,8 +1,21 @@
 // Actions des joueurs et passage du temps (minuteurs).
 
-import { SETTINGS, pickRandom, type Action, type ErrorCode, type PlayerId } from '@lg/shared';
+import { SETTINGS, pickRandom, type Action, type ErrorCode, type NarratorAction, type PlayerId } from '@lg/shared';
 import { closeStep, currentStep, goVote, maybeStartNight, playNext, shoot, tally } from './flow';
 import { announce, makeCtx, type Tx } from './tx';
+
+/** Boutons du narrateur pendant le débat : +30 s, ou passer au vote. */
+export function applyNarratorAction(tx: Tx, action: NarratorAction): ErrorCode | null {
+  const phase = tx.s.phase;
+  if (phase.name !== 'debate' || phase.stage !== 'open' || phase.deadline === null) return 'notNow';
+  if (action.type === 'debate.skip') {
+    goVote(tx);
+    return null;
+  }
+  phase.deadline += SETTINGS.debateAddMs;
+  if (phase.deadline - tx.now > SETTINGS.debateWarningMs) tx.s.debateWarned = false;
+  return null;
+}
 
 /** Applique l'action d'un joueur ; renvoie un code d'erreur ou null. */
 export function applyAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCode | null {
@@ -15,18 +28,6 @@ export function applyAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCo
       if (phase.name !== 'reveal') return 'notNow';
       p.ready = true;
       maybeStartNight(tx);
-      return null;
-
-    case 'debate.addTime':
-    case 'debate.skip':
-      if (playerId !== tx.s.hostId) return 'notHost';
-      if (phase.name !== 'debate' || phase.stage !== 'open' || phase.deadline === null) return 'notNow';
-      if (action.type === 'debate.skip') {
-        goVote(tx);
-        return null;
-      }
-      phase.deadline += SETTINGS.debateAddMs;
-      if (phase.deadline - tx.now > SETTINGS.debateWarningMs) tx.s.debateWarned = false;
       return null;
 
     case 'hunter.shoot': {

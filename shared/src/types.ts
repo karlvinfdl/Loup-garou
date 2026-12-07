@@ -66,8 +66,9 @@ export type Action =
   | { type: 'seer.done' }
   | { type: 'witch.decide'; save: boolean; poison: PlayerId | null }
   | { type: 'hunter.shoot'; target: PlayerId }
-  | { type: 'vote'; target: PlayerId | null }
-  | { type: 'debate.addTime' }
-  | { type: 'debate.skip' };
+  | { type: 'vote'; target: PlayerId | null };
+
+/** Boutons de l'appareil narrateur pendant le débat. */
+export type NarratorAction = { type: 'debate.addTime' } | { type: 'debate.skip' };
 
 export type ActionType = Action['type'];

@@ -11,19 +11,22 @@ import {
   type GameOptions,
   type GameState,
   type NarrationCue,
+  type NarratorAction,
   type PlayerId,
   type PlayerView,
   type Result,
   type Rng,
 } from '@lg/shared';
-import { applyAction, tick } from './actions';
+import { applyAction, applyNarratorAction, tick } from './actions';
 import { playNext } from './flow';
-import { createState, join, kick, setOptions, start } from './lobby';
+import { createState, join, kick, leave, setOptions, start } from './lobby';
 import type { Tx } from './tx';
 import { buildView } from './views';
 
 /** Sécurité : une boucle de minuteurs ne doit jamais tourner sans fin. */
 const MAX_TICKS = 100;
+/** Opération sans effet : on garde l'état tel quel. */
+const SKIP = Symbol('skip');
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -35,16 +38,12 @@ function deepFreeze<T>(value: T): T {
 
 export interface CreateGameParams {
   code: string;
-  host: { id: PlayerId; name: string };
   rng?: Rng;
 }
 
-export type CreateGameResult = { ok: true; engine: GameEngine } | { ok: false; error: ErrorCode; message: string };
-
-export function createGame(params: CreateGameParams): CreateGameResult {
-  const state = createState(params.code, params.host.id, params.host.name);
-  if (typeof state === 'string') return { ok: false, error: state, message: ERRORS[state] };
-  return { ok: true, engine: new GameEngine(state, params.rng ?? Math.random) };
+/** Nouvelle partie vide (créée par l'appareil narrateur). */
+export function createGame(params: CreateGameParams): GameEngine {
+  return new GameEngine(createState(params.code), params.rng ?? Math.random);
 }
 
 export class GameEngine {
@@ -67,39 +66,53 @@ export class GameEngine {
     return this.commit(0, (tx) => join(tx, id, name));
   }
 
-  kick(by: PlayerId, target: PlayerId): Result {
-    return this.commit(0, (tx) => kick(tx, by, target));
+  // Les opérations ci-dessous sont réservées au narrateur : le serveur vérifie qui les demande.
+
+  kick(target: PlayerId): Result {
+    return this.commit(0, (tx) => kick(tx, target));
   }
 
-  setOptions(by: PlayerId, patch: Partial<GameOptions>): Result {
-    return this.commit(0, (tx) => setOptions(tx, by, patch));
+  leave(id: PlayerId): Result {
+    return this.commit(0, (tx) => leave(tx, id));
   }
 
-  start(by: PlayerId, now: number): Result {
-    return this.commit(now, (tx) => start(tx, by));
+  setOptions(patch: Partial<GameOptions>): Result {
+    return this.commit(0, (tx) => setOptions(tx, patch));
+  }
+
+  start(now: number): Result {
+    return this.commit(now, (tx) => start(tx));
+  }
+
+  narratorAction(action: NarratorAction, now: number): Result {
+    return this.commit(now, (tx) => applyNarratorAction(tx, action));
   }
 
   submitAction(playerId: PlayerId, action: Action, now: number): Result {
     return this.commit(now, (tx) => applyAction(tx, playerId, action));
   }
 
-  /** Le haut-parleur a fini de jouer la réplique `seq`. Les vieux numéros sont ignorés. */
+  /** Le narrateur a fini de jouer la réplique `seq`. Les vieux numéros sont ignorés. */
   narrationEnded(seq: number, now: number): void {
+    if (this.state.speech?.current?.seq !== seq) return;
     this.commit(now, (tx) => {
-      if (tx.s.speech?.current?.seq === seq) playNext(tx);
+      playNext(tx);
       return null;
     });
   }
 
-  /** À appeler régulièrement (ex. chaque seconde) : fait avancer les minuteurs. */
-  advance(now: number): void {
+  /** À appeler régulièrement (ex. chaque seconde) : fait avancer les minuteurs. Renvoie true si la partie a changé. */
+  advance(now: number): boolean {
+    let changed = false;
     this.commit(now, (tx) => {
-      for (let i = 0; i < MAX_TICKS && tick(tx); i++);
-      return null;
+      for (let i = 0; i < MAX_TICKS && tick(tx); i++) changed = true;
+      return changed ? null : SKIP;
     });
+    return changed;
   }
 
-  viewFor(playerId: PlayerId, now: number): PlayerView {
+  /** Vue filtrée d'un joueur ; null = l'appareil narrateur (aucun secret). */
+  viewFor(playerId: PlayerId | null, now: number): PlayerView {
     return buildView(this.state, playerId, now);
   }
 
@@ -110,9 +123,10 @@ export class GameEngine {
     return cues;
   }
 
-  private commit(now: number, operation: (tx: Tx) => ErrorCode | null): Result {
+  private commit(now: number, operation: (tx: Tx) => ErrorCode | null | typeof SKIP): Result {
     const tx: Tx = { s: structuredClone(this.state), now, rng: this.rng, cues: [] };
     const error = operation(tx);
+    if (error === SKIP) return ok();
     if (error) return fail(error);
     this.state = deepFreeze(tx.s);
     this.outbox = [...this.outbox, ...tx.cues];

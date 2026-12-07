@@ -7,7 +7,6 @@ export interface PublicPlayer {
   id: PlayerId;
   name: string;
   alive: boolean;
-  isHost: boolean;
   /** A vu sa carte (pendant la découverte des cartes). */
   ready: boolean;
   /** Connu seulement pour les morts, et pour tout le monde à la fin. */
@@ -51,7 +50,6 @@ export interface PlayerView {
   code: string;
   /** Heure du serveur, pour calculer les minuteurs côté téléphone. */
   serverNow: number;
-  hostId: PlayerId;
   phase: Phase;
   players: PublicPlayer[];
   options: GameOptions;
@@ -62,6 +60,6 @@ export interface PlayerView {
   vote: { cast: number; total: number } | null;
   lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
   winner: Winner | null;
-  /** null si ce joueur n'est pas dans la partie. */
+  /** null pour l'appareil narrateur (il ne voit aucun secret). */
   me: MeView | null;
 }

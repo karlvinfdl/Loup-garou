@@ -3,6 +3,7 @@
 import { seededRng, type GameOptions, type PlayerState, type RoleId } from '@lg/shared';
 import { createGame, type GameEngine } from '../src/engine/GameEngine';
 
+/** Le premier joueur (un joueur comme les autres). */
 export const HOST = 'p0';
 
 export class Clock {
@@ -14,15 +15,13 @@ export class Clock {
 }
 
 export function newGame(players = 5, options: Partial<GameOptions> = {}, seed = 1): GameEngine {
-  const res = createGame({ code: 'ABCD', host: { id: HOST, name: 'Joueur0' }, rng: seededRng(seed) });
-  if (!res.ok) throw new Error(res.message);
-  const engine = res.engine;
-  for (let i = 1; i < players; i++) {
+  const engine = createGame({ code: 'ABCD', rng: seededRng(seed) });
+  for (let i = 0; i < players; i++) {
     const joined = engine.join(`p${i}`, `Joueur${i}`);
     if (!joined.ok) throw new Error(joined.message);
   }
   if (Object.keys(options).length > 0) {
-    const set = engine.setOptions(HOST, options);
+    const set = engine.setOptions(options);
     if (!set.ok) throw new Error(set.message);
   }
   return engine;
@@ -51,7 +50,7 @@ export function settle(engine: GameEngine, clock: Clock): void {
 
 /** Lance la partie et fait voir sa carte à tout le monde : on arrive au premier rôle de la nuit 1. */
 export function startToNight(engine: GameEngine, clock: Clock): void {
-  const started = engine.start(HOST, clock.now);
+  const started = engine.start(clock.now);
   if (!started.ok) throw new Error(started.message);
   settle(engine, clock);
   for (const p of engine.snapshot.players) engine.submitAction(p.id, { type: 'ready' }, clock.now);
@@ -103,7 +102,7 @@ export function witchPass(engine: GameEngine, clock: Clock): void {
 
 /** Saute le débat (l'hôte passe au vote). */
 export function skipDebate(engine: GameEngine, clock: Clock): void {
-  const r = engine.submitAction(HOST, { type: 'debate.skip' }, clock.now);
+  const r = engine.narratorAction({ type: 'debate.skip' }, clock.now);
   if (!r.ok) throw new Error(r.message);
   settle(engine, clock);
 }

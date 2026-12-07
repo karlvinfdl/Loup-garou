@@ -7,3 +7,4 @@ export * from './views';
 export * from './random';
 export * from './composition';
 export * from './roles';
+export * from './protocol';

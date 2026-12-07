@@ -42,14 +42,12 @@ export function cleanName(raw: string, taken: ReadonlyArray<string>): NameResult
   return { ok: true, name };
 }
 
-export function createState(code: string, hostId: PlayerId, hostName: string): GameState | ErrorCode {
-  const cleaned = cleanName(hostName, []);
-  if (!cleaned.ok) return cleaned.error;
+/** Partie vide : l'appareil narrateur l'a créée, les joueurs arrivent ensuite. */
+export function createState(code: string): GameState {
   return {
     code,
-    hostId,
     options: { ...DEFAULT_OPTIONS },
-    players: [newPlayer(hostId, cleaned.name)],
+    players: [],
     phase: { name: 'lobby', stage: 'open', step: null, actor: null, deadline: null },
     night: null,
     roleData: {},
@@ -81,13 +79,21 @@ export function join(tx: Tx, id: PlayerId, rawName: string): ErrorCode | null {
   return null;
 }
 
-export function kick(tx: Tx, by: PlayerId, target: PlayerId): ErrorCode | null {
+/** Le narrateur retire un joueur de la salle d'attente. */
+export function kick(tx: Tx, target: PlayerId): ErrorCode | null {
   const s = tx.s;
-  if (by !== s.hostId) return 'notHost';
   if (s.phase.name !== 'lobby') return 'notInLobby';
-  if (target === s.hostId) return 'cannotKickHost';
   if (!s.players.some((p) => p.id === target)) return 'unknownPlayer';
   s.players = s.players.filter((p) => p.id !== target);
+  return null;
+}
+
+/** Un joueur quitte la salle d'attente de lui-même. */
+export function leave(tx: Tx, id: PlayerId): ErrorCode | null {
+  const s = tx.s;
+  if (s.phase.name !== 'lobby') return 'notInLobby';
+  if (!s.players.some((p) => p.id === id)) return 'unknownPlayer';
+  s.players = s.players.filter((p) => p.id !== id);
   return null;
 }
 
@@ -100,9 +106,8 @@ function validSpecials(list: unknown): list is RoleId[] {
 }
 
 /** Vérifie chaque réglage reçu ; un seul mauvais = rien n'est changé. */
-export function setOptions(tx: Tx, by: PlayerId, patch: Partial<GameOptions>): ErrorCode | null {
+export function setOptions(tx: Tx, patch: Partial<GameOptions>): ErrorCode | null {
   const s = tx.s;
-  if (by !== s.hostId) return 'notHost';
   if (s.phase.name !== 'lobby') return 'notInLobby';
   const allowed = new Set(Object.keys(DEFAULT_OPTIONS));
   if (Object.keys(patch).some((k) => !allowed.has(k))) return 'badOption';
@@ -120,9 +125,8 @@ export function setOptions(tx: Tx, by: PlayerId, patch: Partial<GameOptions>): E
   return null;
 }
 
-export function start(tx: Tx, by: PlayerId): ErrorCode | null {
+export function start(tx: Tx): ErrorCode | null {
   const s = tx.s;
-  if (by !== s.hostId) return 'notHost';
   if (s.phase.name !== 'lobby') return 'notInLobby';
   const n = s.players.length;
   if (n < SETTINGS.minPlayers) return 'tooFewPlayers';

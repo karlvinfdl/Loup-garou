@@ -31,7 +31,7 @@ describe('narrateur', () => {
   it('attend la fin de chaque réplique, ignore les vieux numéros, et continue seul après 15 s', () => {
     const clock = new Clock();
     const e = newGame(5);
-    e.start(HOST, clock.now);
+    e.start(clock.now);
     const [intro] = e.takeCues();
     expect(intro).toMatchObject({ audioId: 'intro', text: expect.stringContaining('Bienvenue au village') });
 
@@ -202,14 +202,12 @@ describe('débat', () => {
     expect(e.takeCues()[0]).toMatchObject({ audioId: 'vote', sfx: 'drumroll' });
   });
 
-  it('l’hôte peut ajouter 30 s ou passer au vote, pas les autres', () => {
+  it('le narrateur peut ajouter 30 s ou passer au vote', () => {
     const { e, clock } = toDebate();
     const deadline = e.snapshot.phase.deadline!;
-    expect(e.submitAction('p1', { type: 'debate.addTime' }, clock.now)).toMatchObject({ error: 'notHost' });
-    expect(e.submitAction(HOST, { type: 'debate.addTime' }, clock.now).ok).toBe(true);
+    expect(e.narratorAction({ type: 'debate.addTime' }, clock.now).ok).toBe(true);
     expect(e.snapshot.phase.deadline).toBe(deadline + 30_000);
-    expect(e.submitAction('p1', { type: 'debate.skip' }, clock.now)).toMatchObject({ error: 'notHost' });
-    expect(e.submitAction(HOST, { type: 'debate.skip' }, clock.now).ok).toBe(true);
+    expect(e.narratorAction({ type: 'debate.skip' }, clock.now).ok).toBe(true);
     expect(e.snapshot.phase.name).toBe('vote');
   });
 });
@@ -345,7 +343,7 @@ function playRandomGame(players: number, seed: number): GameEngine {
       for (const action of actions) e.submitAction(id, action, clock.now);
     }
     if (e.snapshot.phase.name === 'debate' && e.snapshot.phase.stage === 'open') {
-      e.submitAction(HOST, { type: 'debate.skip' }, clock.now);
+      e.narratorAction({ type: 'debate.skip' }, clock.now);
     }
     settle(e, clock);
   }
