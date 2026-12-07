@@ -1308,18 +1308,18 @@ h2::after {
 
 .prologue-layer {
   position: absolute;
-  inset: -4%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   background-position: center;
   background-size: cover;
-  animation: prologue-drift 40s ease-in-out forwards;
 }
 
-/* La vallée paisible glisse lentement vers la nuit. */
+/* La vallée paisible laisse place à la nuit quand les loups hurlent. */
 .prologue-layer.night {
   opacity: 0;
-  animation:
-    prologue-drift 40s ease-in-out forwards,
-    prologue-dusk 6s ease-in-out 14s forwards;
+  animation: prologue-dusk 2.5s ease-in-out 13.5s forwards;
 }
 
 .prologue::after {
@@ -1350,15 +1350,6 @@ h2::after {
   z-index: 35;
 }
 
-@keyframes prologue-drift {
-  from {
-    transform: scale(1.12) translateY(2%);
-  }
-  to {
-    transform: scale(1) translateY(0);
-  }
-}
-
 @keyframes prologue-dusk {
   to {
     opacity: 1;
@@ -1366,10 +1357,7 @@ h2::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .prologue-layer {
-    animation: none;
-  }
   .prologue-layer.night {
-    animation: prologue-dusk 1s linear 14s forwards;
+    animation-duration: 0.01s;
   }
 }
