@@ -1,0 +1,18 @@
+# Plan Render : un service web gratuit construit avec le Dockerfile.
+# La clé ElevenLabs se saisit dans le tableau de bord Render (sync: false), jamais ici.
+services:
+  - type: web
+    name: loup-garou
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: TTtB1x9U8PF0Vgf20IAP
+      - key: ELEVENLABS_MODEL_ID
+        value: eleven_multilingual_v2
