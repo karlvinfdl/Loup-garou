@@ -135,12 +135,13 @@ function run(tx: Tx, next: Next): void {
     }
     case 'debateOpen':
       tx.s.debateWarned = false;
+      // On peut voter dès le débat (et changer d'avis jusqu'à sa fin).
+      tx.s.vote = { ballots: {} };
       return setPhase(tx, 'debate', 'open', { deadline: tx.now + tx.s.options.debateMinutes * 60_000 });
     case 'debateResume':
       return resumeDebate(tx);
     case 'voteOpen':
-      tx.s.vote = { ballots: {} };
-      return setPhase(tx, 'vote', 'open', { deadline: tx.now + SETTINGS.voteTimeoutMs });
+      return openVote(tx);
     case 'none':
       return;
   }
@@ -434,6 +435,18 @@ function resumeDebate(tx: Tx): void {
 export function goVote(tx: Tx): void {
   setPhase(tx, 'vote', 'intro');
   say(tx, [{ audioId: 'vote', sfx: 'drumroll' }], 'voteOpen');
+}
+
+/** Ouvre le vote en gardant les bulletins déposés pendant le débat (s'ils sont encore valables). */
+function openVote(tx: Tx): void {
+  const voters = new Set(tx.s.players.filter((p) => p.alive && !tx.s.revealed.includes(p.id)).map((p) => p.id));
+  const alive = new Set(tx.s.players.filter((p) => p.alive).map((p) => p.id));
+  const early = Object.entries(tx.s.vote?.ballots ?? {}).filter(
+    ([voter, target]) => voters.has(voter) && (target === null || alive.has(target)),
+  );
+  tx.s.vote = { ballots: Object.fromEntries(early) };
+  setPhase(tx, 'vote', 'open', { deadline: tx.now + SETTINGS.voteTimeoutMs });
+  if ([...voters].every((id) => id in (tx.s.vote?.ballots ?? {}))) tally(tx);
 }
 
 /** Poids d'un bulletin : 2 avec le Bulletin double (la carte est alors utilisée). */

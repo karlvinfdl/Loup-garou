@@ -297,6 +297,49 @@ describe('vote', () => {
   });
 });
 
+describe('vote pendant le débat', () => {
+  function toDebate() {
+    const clock = new Clock();
+    const e = newGame(6);
+    startToNight(e, clock);
+    quietNight(e, clock);
+    return { e, clock };
+  }
+
+  it('on peut voter et changer d’avis pendant le débat ; le bulletin reste secret', () => {
+    const { e, clock } = toDebate();
+    const [a, b] = villagers(e);
+    expect(e.submitAction('p1', { type: 'vote', target: a!.id === 'p1' ? b!.id : a!.id }, clock.now).ok).toBe(true);
+    expect(e.submitAction('p1', { type: 'vote', target: null }, clock.now).ok).toBe(true);
+    expect(e.snapshot.phase.name).toBe('debate');
+    expect(e.viewFor('p1', clock.now).me?.myVote).toBeNull();
+    expect(e.viewFor('p2', clock.now).me?.myVote).toBeUndefined();
+    expect(e.viewFor('p2', clock.now).vote).toEqual({ cast: 1, total: 6 });
+  });
+
+  it('les bulletins du débat comptent au vote, puis deviennent définitifs', () => {
+    const { e, clock } = toDebate();
+    const target = villagers(e)[1]!;
+    const voter = e.snapshot.players.find((p) => p.id !== target.id)!;
+    e.submitAction(voter.id, { type: 'vote', target: target.id }, clock.now);
+    skipDebate(e, clock);
+    expect(e.snapshot.phase).toMatchObject({ name: 'vote', stage: 'open' });
+    expect(e.viewFor(voter.id, clock.now).me?.myVote).toBe(target.id);
+    expect(e.submitAction(voter.id, { type: 'vote', target: null }, clock.now)).toMatchObject({ error: 'alreadyDone' });
+    e.advance(clock.add(SETTINGS.voteTimeoutMs));
+    expect(e.snapshot.lastVote?.eliminated).toBe(target.id);
+  });
+
+  it('si tout le monde a voté pendant le débat, le résultat tombe dès l’ouverture du vote', () => {
+    const { e, clock } = toDebate();
+    const target = villagers(e)[1]!;
+    for (const p of e.snapshot.players) e.submitAction(p.id, { type: 'vote', target: p.id === target.id ? null : target.id }, clock.now);
+    expect(e.snapshot.phase.name).toBe('debate');
+    skipDebate(e, clock);
+    expect(e.snapshot.lastVote?.eliminated).toBe(target.id);
+  });
+});
+
 describe('victoire', () => {
   it('le village gagne quand le dernier loup est éliminé', () => {
     const clock = new Clock();

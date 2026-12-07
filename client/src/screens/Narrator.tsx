@@ -146,7 +146,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
         </p>
       )}
       {(phase === 'debate' || phase === 'vote') && <DayNews view={view} />}
-      {phase === 'vote' && view.vote && (
+      {(phase === 'vote' || phase === 'debate') && view.vote && (
         <p className="waiting">
           {view.vote.cast} / {view.vote.total} ont voté
         </p>

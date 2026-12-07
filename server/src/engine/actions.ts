@@ -54,15 +54,18 @@ export function applyAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCo
 function castVote(tx: Tx, voterId: PlayerId, target: PlayerId | null): ErrorCode | null {
   const phase = tx.s.phase;
   const voter = tx.s.players.find((x) => x.id === voterId);
-  if (phase.name !== 'vote' || phase.stage !== 'open' || !tx.s.vote) return 'notNow';
+  const early = phase.name === 'debate' && phase.stage === 'open';
+  if ((phase.name !== 'vote' && !early) || phase.stage !== 'open' || !tx.s.vote) return 'notNow';
   if (!voter?.alive) return 'dead';
   if (tx.s.revealed.includes(voterId)) return 'idiotNoVote';
-  if (voterId in tx.s.vote.ballots) return 'alreadyDone';
+  // Pendant le débat on peut changer d'avis ; une fois le vote ouvert, le bulletin est définitif.
+  if (!early && voterId in tx.s.vote.ballots) return 'alreadyDone';
   if (target !== null) {
     const t = tx.s.players.find((x) => x.id === target);
     if (!t || !t.alive || t.id === voterId) return 'badTarget';
   }
   tx.s.vote.ballots[voterId] = target;
+  if (early) return null;
   const everyone = tx.s.players
     .filter((x) => x.alive && !tx.s.revealed.includes(x.id))
     .every((x) => x.id in (tx.s.vote?.ballots ?? {}));

@@ -14,6 +14,7 @@ export function DayPanel({ view, me }: { view: PlayerView; me: MeView }) {
       return (
         <>
           <DayNews view={view} />
+          <VotePanel view={view} me={me} />
           <SecretCard view={view} me={me} />
         </>
       );
@@ -75,21 +76,41 @@ function HunterPanel({ view, me }: { view: PlayerView; me: MeView }) {
 function VotePanel({ view, me }: { view: PlayerView; me: MeView }) {
   const { error, busy, play } = useAction();
   const [choice, setChoice] = useState<PlayerId | null>(null);
-  const open = view.phase.stage === 'open';
+  const [editing, setEditing] = useState(false);
+  // Pendant le débat, le vote est déjà ouvert et on peut changer d'avis jusqu'à la fin.
+  const early = view.phase.name === 'debate';
+  const open = view.phase.stage === 'open' && view.vote !== null;
   const progress = view.vote && (
     <p className="muted center">
       {view.vote.cast} / {view.vote.total} ont voté
     </p>
   );
+  const cast = async (target: PlayerId | null) => {
+    if (await play({ type: 'vote', target })) {
+      setEditing(false);
+      setChoice(null);
+    }
+  };
 
-  if (!me.alive) return <p className="waiting">Tu regardes le vote en spectateur.{progress}</p>;
-  if (!me.canVote) return <p className="waiting">L’idiot du village ne vote plus.{progress}</p>;
-  if (me.myVote !== undefined) {
+  if (!me.alive) return early ? null : <p className="waiting">Tu regardes le vote en spectateur.{progress}</p>;
+  if (!me.canVote) return early ? null : <p className="waiting">L’idiot du village ne vote plus.{progress}</p>;
+  if (me.myVote !== undefined && !editing) {
+    const said = me.myVote ? `Tu votes contre ${nameOf(view.players, me.myVote)}.` : 'Tu votes pour personne.';
     return (
-      <div className="waiting">
-        <p>{me.myVote ? `Tu as voté contre ${nameOf(view.players, me.myVote)}.` : 'Tu as voté pour personne.'}</p>
+      <section className="actor vote voted">
+        <p>{said}</p>
+        {early ? (
+          <>
+            <p className="muted">Tu peux changer d’avis jusqu’à la fin du débat.</p>
+            <button disabled={busy} onClick={() => setEditing(true)}>
+              Changer mon vote
+            </button>
+          </>
+        ) : (
+          <p className="muted">Ton vote est enregistré.</p>
+        )}
         {progress}
-      </div>
+      </section>
     );
   }
   if (!open) return progress ?? null;
@@ -98,7 +119,11 @@ function VotePanel({ view, me }: { view: PlayerView; me: MeView }) {
   return (
     <section className="actor vote">
       <h2>Ton vote secret</h2>
-      <p>Contre qui votes-tu ? Le résultat sera révélé d’un coup.</p>
+      <p>
+        {early
+          ? 'Tu peux voter dès maintenant, et changer d’avis tant que le débat dure.'
+          : 'Contre qui votes-tu ? Le résultat sera révélé d’un coup.'}
+      </p>
       <PlayerPicker
         players={view.players}
         choices={targets}
@@ -108,17 +133,18 @@ function VotePanel({ view, me }: { view: PlayerView; me: MeView }) {
         danger
       />
       <div className="row">
-        <button disabled={busy} onClick={() => void play({ type: 'vote', target: null })}>
+        <button disabled={busy} onClick={() => void cast(null)}>
           Personne
         </button>
-        <button
-          className="primary"
-          disabled={busy || !choice}
-          onClick={() => void play({ type: 'vote', target: choice })}
-        >
+        <button className="primary" disabled={busy || !choice} onClick={() => void cast(choice)}>
           {choice ? `Contre ${nameOf(view.players, choice)}` : 'Choisis un joueur'}
         </button>
       </div>
+      {early && me.myVote !== undefined && (
+        <button className="link" onClick={() => setEditing(false)}>
+          Garder mon vote
+        </button>
+      )}
       {progress}
       {error && <p className="error">{error}</p>}
     </section>
