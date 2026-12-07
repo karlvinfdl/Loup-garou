@@ -6,7 +6,8 @@ import { formatTime, useRemaining } from '../lib/clock';
 const WARNING_MS = 30_000;
 
 export function Timer({ view }: { view: PlayerView }) {
-  const paused = view.debatePause;
+  // Minuteur figé : pause de la partie, ou débat interrompu par un coup de fusil.
+  const paused = view.paused ? view.paused.remaining : view.debatePause;
   const remaining = useRemaining(view, paused === null ? view.phase.deadline : null);
   const ms = paused ?? remaining;
   if (ms === null || (view.phase.stage !== 'open' && paused === null)) return null;

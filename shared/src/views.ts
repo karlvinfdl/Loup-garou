@@ -1,7 +1,7 @@
 // Ce que chaque appareil reçoit : jamais le rôle ni les secrets des autres.
 
 import type { DayState, Phase } from './state';
-import type { CardId, DeathCause, GameOptions, PlayerId, RoleId, Winner } from './types';
+import type { CardId, DeathCause, GameOptions, PauseReason, PlayerId, RoleId, Winner } from './types';
 
 export interface PublicPlayer {
   id: PlayerId;
@@ -89,6 +89,8 @@ export interface PlayerView {
   day: DayState | null;
   /** Temps de débat restant pendant une pause (coup de fusil). */
   debatePause: number | null;
+  /** Partie en pause ; remaining = temps figé du minuteur affiché (null s'il n'y en a pas). */
+  paused: { reason: PauseReason; remaining: number | null } | null;
   vote: { cast: number; total: number } | null;
   lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
   winner: Winner | null;

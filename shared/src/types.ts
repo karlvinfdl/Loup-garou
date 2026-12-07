@@ -92,6 +92,13 @@ export type Action =
   | { type: 'card.use'; target?: PlayerId; message?: string };
 
 /** Boutons de l'appareil narrateur pendant le débat. */
-export type NarratorAction = { type: 'debate.addTime' } | { type: 'debate.skip' };
+export type NarratorAction =
+  | { type: 'debate.addTime' }
+  | { type: 'debate.skip' }
+  | { type: 'pause' }
+  | { type: 'resume' };
+
+/** Pourquoi la partie est en pause : bouton du narrateur, ou narrateur déconnecté trop longtemps. */
+export type PauseReason = 'narrator' | 'disconnect';
 
 export type ActionType = Action['type'];

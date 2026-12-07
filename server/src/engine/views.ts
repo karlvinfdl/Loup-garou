@@ -139,6 +139,15 @@ export function buildView(state: GameState, viewerId: PlayerId | null, now: numb
     subtitle: s.subtitle,
     day: s.day ? { ...s.day, letters: [...s.day.letters] } : null,
     debatePause: s.debatePause,
+    paused: s.paused
+      ? {
+          reason: s.paused.reason,
+          remaining: (() => {
+            const deadline = phaseView(tx, viewerId).deadline;
+            return deadline === null ? null : Math.max(0, deadline - s.paused.since);
+          })(),
+        }
+      : null,
     vote: s.vote
       ? {
           cast: Object.keys(s.vote.ballots).length,

@@ -1272,3 +1272,22 @@ h2::after {
     opacity: 0.25;
   }
 }
+
+/* ---------- Pause ---------- */
+.pause-banner {
+  background: rgba(42, 52, 61, 0.95);
+  border-bottom: 1px solid var(--ember);
+}
+
+.pause-toggle {
+  width: 100%;
+  margin: 0.4rem 0;
+}
+
+/* En pause, on ne peut rien toucher dans le jeu (le bouton Reprendre reste actif). */
+.is-paused .actor,
+.is-paused .picker,
+.is-paused .flip-card {
+  opacity: 0.45;
+  pointer-events: none;
+}

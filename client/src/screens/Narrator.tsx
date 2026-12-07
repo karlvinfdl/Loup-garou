@@ -12,6 +12,7 @@ import { Village } from '../components/Village';
 import { backgroundFor, LOGO } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
 import { useWakeLock } from '../lib/wakeLock';
+import { PauseBanner, PauseButton } from '../components/Pause';
 import { PHASE_LABELS } from '../lib/labels';
 import { roomClient } from '../lib/room';
 import { useAction } from '../lib/useAction';
@@ -129,7 +130,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
   );
 
   return (
-    <main className={`screen narrator game phase-${phase} ${phase === 'night' ? 'is-night' : 'is-day'}`} style={style}>
+    <main className={`screen narrator game phase-${phase} ${phase === 'night' ? 'is-night' : 'is-day'}${view.paused ? ' is-paused' : ''}`} style={style}>
       {phase !== 'end' && (
         <header className="game-head">
           <h1 className="phase">{PHASE_LABELS[phase]}</h1>
@@ -138,6 +139,8 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
       )}
       <SceneReveal phase={phase} winner={view.winner} />
       <UnlockSound />
+      <PauseBanner view={view} />
+      <PauseButton view={view} />
       <p className="subtitle big" aria-live="polite">
         {text ?? ' '}
       </p>

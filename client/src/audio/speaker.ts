@@ -132,6 +132,16 @@ class Speaker {
     this.stopAmbient = null;
   }
 
+  /** Pause de la partie : voix, bruitages et ambiance se figent, puis reprennent là où ils étaient. */
+  setPaused(paused: boolean): void {
+    if (this.ctx) void (paused ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+    if (synth) {
+      if (paused) synth.pause();
+      else synth.resume();
+    }
+  }
+
   // ---------- voix ----------
 
   private async speak(cue: NarrationCue, room: string): Promise<void> {

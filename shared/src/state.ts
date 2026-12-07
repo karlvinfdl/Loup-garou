@@ -7,6 +7,7 @@ import type {
   CardId,
   DeathCause,
   GameOptions,
+  PauseReason,
   PlayerId,
   RoleId,
   SfxId,
@@ -134,6 +135,8 @@ export interface GameState {
   afterDeaths: 'debate' | 'night' | 'debateResume';
   /** Temps de débat restant pendant une annonce (coup de fusil), sinon null. */
   debatePause: number | null;
+  /** Partie en pause : minuteurs figés, actions refusées. speechDone = la réplique en cours s'est finie pendant la pause. */
+  paused: { since: number; reason: PauseReason; speechDone: boolean } | null;
   day: DayState | null;
   cards: Record<PlayerId, HeldCard>;
   cardLog: CardLogEntry[];

@@ -17,7 +17,7 @@ import {
   type Result,
   type Rng,
 } from '@lg/shared';
-import { applyAction, applyNarratorAction, tick } from './actions';
+import { applyAction, applyNarratorAction, pauseGame, resumeGame, tick } from './actions';
 import { playNext } from './flow';
 import { createState, join, kick, leave, restart, setOptions, start } from './lobby';
 import type { Tx } from './tx';
@@ -101,9 +101,22 @@ export class GameEngine {
   narrationEnded(seq: number, now: number): void {
     if (this.state.speech?.current?.seq !== seq) return;
     this.commit(now, (tx) => {
-      playNext(tx);
+      // En pause : on retient que la réplique est finie, la suite viendra à la reprise.
+      if (tx.s.paused) tx.s.paused.speechDone = true;
+      else playNext(tx);
       return null;
     });
+  }
+
+  /** Narrateur déconnecté trop longtemps : pause automatique. */
+  pauseForDisconnect(now: number): Result {
+    return this.commit(now, (tx) => pauseGame(tx, 'disconnect'));
+  }
+
+  /** Le narrateur est revenu : on reprend si c'est sa déconnexion qui avait mis la pause. */
+  resumeAfterReconnect(now: number): Result {
+    if (this.state.paused?.reason !== 'disconnect') return ok();
+    return this.commit(now, (tx) => resumeGame(tx));
   }
 
   /** À appeler régulièrement (ex. chaque seconde) : fait avancer les minuteurs. Renvoie true si la partie a changé. */

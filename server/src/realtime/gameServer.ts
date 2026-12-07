@@ -68,6 +68,8 @@ const actionSchema = z.discriminatedUnion('type', [
 const narratorActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('debate.addTime') }),
   z.object({ type: z.literal('debate.skip') }),
+  z.object({ type: z.literal('pause') }),
+  z.object({ type: z.literal('resume') }),
 ]);
 
 type Failure = Extract<Ack, { ok: false }>;
@@ -132,6 +134,7 @@ export class GameServer {
     const now = this.now();
     for (const room of this.registry.all()) {
       try {
+        this.watchNarrator(room, now);
         room.engine.advance(now);
         this.bots.tick(room, now);
         this.sync(room);
@@ -142,6 +145,20 @@ export class GameServer {
     if (now - this.lastCleanup >= CLEANUP_EVERY_MS) {
       this.lastCleanup = now;
       for (const code of this.registry.cleanup(now)) this.closeRoom(code);
+    }
+  }
+
+  /** Pause automatique si plus aucun appareil narrateur n'est connecté depuis 30 s ; reprise à son retour. */
+  private watchNarrator(room: Room, now: number): void {
+    const present = (this.io.sockets.adapter.rooms.get(narratorRoom(room.code))?.size ?? 0) > 0;
+    if (present) {
+      room.narratorAwaySince = null;
+      room.engine.resumeAfterReconnect(now);
+      return;
+    }
+    room.narratorAwaySince ??= now;
+    if (now - room.narratorAwaySince >= SERVER_CONFIG.narratorGraceMs && !room.engine.snapshot.paused) {
+      if (room.engine.pauseForDisconnect(now).ok) logger.info(`Partie ${room.code} : narrateur absent, pause`);
     }
   }
 

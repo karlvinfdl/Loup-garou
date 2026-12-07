@@ -55,6 +55,7 @@ export function createState(code: string): GameState {
     shooters: [],
     afterDeaths: 'debate',
     debatePause: null,
+    paused: null,
     day: null,
     cards: {},
     cardLog: [],

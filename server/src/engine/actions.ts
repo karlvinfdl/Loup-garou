@@ -1,12 +1,37 @@
 // Actions des joueurs et passage du temps (minuteurs).
 
-import { SETTINGS, pickRandom, type Action, type ErrorCode, type NarratorAction, type PlayerId } from '@lg/shared';
+import { SETTINGS, pickRandom, type Action, type ErrorCode, type NarratorAction, type PauseReason, type PlayerId } from '@lg/shared';
 import { closeStep, currentStep, goVote, maybeStartNight, playNext, shoot, tally } from './flow';
 import { useCard } from './secretCards';
 import { announce, makeCtx, type Tx } from './tx';
 
+/** Met la partie en pause (pas dans la salle d'attente ni à la fin). */
+export function pauseGame(tx: Tx, reason: PauseReason): ErrorCode | null {
+  const name = tx.s.phase.name;
+  if (name === 'lobby' || name === 'end') return 'notNow';
+  if (tx.s.paused) return null;
+  tx.s.paused = { since: tx.now, reason, speechDone: false };
+  return null;
+}
+
+/** Reprend la partie : les minuteurs repartent avec le temps qu'il leur restait. */
+export function resumeGame(tx: Tx): ErrorCode | null {
+  const paused = tx.s.paused;
+  if (!paused) return 'notNow';
+  const delta = Math.max(0, tx.now - paused.since);
+  tx.s.paused = null;
+  if (tx.s.phase.deadline !== null) tx.s.phase.deadline += delta;
+  const current = tx.s.speech?.current;
+  if (current) current.timeoutAt += delta;
+  if (paused.speechDone) playNext(tx);
+  return null;
+}
+
 /** Boutons du narrateur pendant le débat : +30 s, ou passer au vote. */
 export function applyNarratorAction(tx: Tx, action: NarratorAction): ErrorCode | null {
+  if (action.type === 'pause') return pauseGame(tx, 'narrator');
+  if (action.type === 'resume') return resumeGame(tx);
+  if (tx.s.paused) return 'paused';
   const phase = tx.s.phase;
   if (phase.name !== 'debate' || phase.stage !== 'open' || phase.deadline === null) return 'notNow';
   if (action.type === 'debate.skip') {
@@ -22,6 +47,7 @@ export function applyNarratorAction(tx: Tx, action: NarratorAction): ErrorCode |
 export function applyAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCode | null {
   const p = tx.s.players.find((x) => x.id === playerId);
   if (!p) return 'unknownPlayer';
+  if (tx.s.paused) return 'paused';
   const phase = tx.s.phase;
 
   switch (action.type) {
@@ -91,6 +117,7 @@ function nightAction(tx: Tx, playerId: PlayerId, action: Action): ErrorCode | nu
 
 /** Fait avancer les minuteurs. Renvoie true si quelque chose a changé. */
 export function tick(tx: Tx): boolean {
+  if (tx.s.paused) return false;
   const speech = tx.s.speech;
   if (speech?.current && tx.now >= speech.current.timeoutAt) {
     playNext(tx);

@@ -17,6 +17,8 @@ export const SERVER_CONFIG = {
   idleRoomTtlMs: 6 * 60 * 60_000,
   /** Fréquence des minuteurs et des robots. */
   tickMs: 500,
+  /** Narrateur déconnecté plus longtemps que ça : la partie se met en pause. */
+  narratorGraceMs: 30_000,
   botMinDelayMs: 2_000,
   botMaxDelayMs: 5_000,
   /** Lettres du code de partie (sans I ni O, qu'on confond avec 1 et 0). */

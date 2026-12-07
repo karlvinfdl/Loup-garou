@@ -87,7 +87,8 @@ afterEach(async () => {
 /** Narrateur + Alice, Bob, Chloé + 2 robots = 5 joueurs. */
 async function lobbyOfFive() {
   const narrator = await device();
-  const { code } = await createRoom(narrator);
+  const session = await createRoom(narrator);
+  const { code } = session;
   const alice = await device();
   await joinRoom(alice, code.toLowerCase(), 'Alice');
   const bob = await device();
@@ -97,7 +98,7 @@ async function lobbyOfFive() {
   expect((await narrator.socket.emitWithAck('room:addBot')).ok).toBe(true);
   expect((await narrator.socket.emitWithAck('room:addBot')).ok).toBe(true);
   await until(() => narrator.last()?.view.players.length === 5, '5 joueurs');
-  return { narrator, alice, bob, chloe, code };
+  return { narrator, alice, bob, chloe, code, session };
 }
 
 describe('serveur temps réel', () => {
@@ -199,5 +200,27 @@ describe('serveur temps réel', () => {
     await until(() => narrator.last()?.view.players.length === 3, 'liste mise à jour');
     expect(bob.states.length).toBe(count);
     expect(await bob.socket.emitWithAck('game:action', { type: 'ready' })).toMatchObject({ ok: false, error: 'notInRoom' });
+  });
+});
+
+describe('pause automatique', () => {
+  it('met la partie en pause si le narrateur est parti plus de 30 s, et la reprend à son retour', async () => {
+    const { narrator, alice, session: n } = await lobbyOfFive();
+    expect((await narrator.socket.emitWithAck('game:start')).ok).toBe(true);
+
+    narrator.socket.disconnect();
+    await new Promise((r) => setTimeout(r, 50));
+    clock += 1_000;
+    game.tick();
+    expect(alice.last()?.view.paused).toBeNull();
+    clock += 31_000;
+    game.tick();
+    await until(() => alice.last()?.view.paused?.reason === 'disconnect', 'pause automatique');
+
+    const back = await device();
+    expect((await back.socket.emitWithAck('room:resume', { code: n.code, token: n.token })).ok).toBe(true);
+    clock += 500;
+    game.tick();
+    await until(() => alice.last()?.view.paused === null, 'reprise automatique');
   });
 });

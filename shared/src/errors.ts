@@ -16,6 +16,7 @@ export const ERRORS = {
   noWolf: 'Il faut au moins un loup.',
   tooManyWolves: 'Trop de loups : ils auraient gagné avant même la première nuit.',
   notNow: 'Ce n’est pas le moment.',
+  paused: 'La partie est en pause.',
   notYourTurn: 'Ce n’est pas à toi d’agir.',
   dead: 'Tu es mort : tu regardes en silence.',
   badTarget: 'Cible impossible.',

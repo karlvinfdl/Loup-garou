@@ -13,6 +13,8 @@ export interface Room {
   bots: PlayerId[];
   lastActivity: number;
   endedAt: number | null;
+  /** Depuis quand plus aucun appareil narrateur n'est connecté (null = il est là). */
+  narratorAwaySince: number | null;
 }
 
 export type RoomResult<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
@@ -57,7 +59,7 @@ export class RoomRegistry {
     if (this.rooms.size >= SERVER_CONFIG.maxRooms) return fail('serverFull');
     const code = this.freeCode();
     const engine = createGame({ code, rng: this.deps.rng });
-    const room: Room = { code, engine, tokens: new Map(), bots: [], lastActivity: now, endedAt: null };
+    const room: Room = { code, engine, tokens: new Map(), bots: [], lastActivity: now, endedAt: null, narratorAwaySince: null };
     this.rooms.set(code, room);
     return { ok: true, value: { room, session: this.issueToken(room, null) } };
   }
