@@ -70,7 +70,7 @@ export function Game({ room }: { room: RoomState }) {
   return (
     <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}${glow ? ' my-turn' : ''}${view.paused ? ' is-paused' : ''}`} style={style}>
       <SceneReveal phase={phase} winner={view.winner} />
-      <Prologue view={view} />
+      <Prologue view={view} caption={view.subtitle} />
       <PauseBanner view={view} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}

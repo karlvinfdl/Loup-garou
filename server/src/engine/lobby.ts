@@ -24,6 +24,7 @@ export const DEFAULT_OPTIONS: GameOptions = {
   secretCards: 'screen',
   wolves: null,
   specialRoles: null,
+  explainRules: false,
 };
 
 function newPlayer(id: PlayerId, name: string): PlayerState {
@@ -119,7 +120,8 @@ export function setOptions(tx: Tx, patch: Partial<GameOptions>): ErrorCode | nul
   if (s.phase.name !== 'lobby') return 'notInLobby';
   const allowed = new Set(Object.keys(DEFAULT_OPTIONS));
   if (Object.keys(patch).some((k) => !allowed.has(k))) return 'badOption';
-  const { debateMinutes, seerMode, secretCards, wolves, specialRoles } = patch;
+  const { debateMinutes, seerMode, secretCards, wolves, specialRoles, explainRules } = patch;
+  if (explainRules !== undefined && typeof explainRules !== 'boolean') return 'badOption';
   if (debateMinutes !== undefined && !(DEBATE_MINUTES as ReadonlyArray<number>).includes(debateMinutes)) {
     return 'badOption';
   }

@@ -8,6 +8,7 @@ import {
   RAVEN_VOTES,
   ROLE_REGISTRY,
   SETTINGS,
+  SPECIAL_ROLES,
   getRole,
   pickRandom,
   type DeathCause,
@@ -163,10 +164,29 @@ export function startReveal(tx: Tx): void {
       { audioId: 'prologue_1', ambient: 'amb_day' },
       { audioId: 'prologue_2', sfx: 'howl', ambient: 'amb_night' },
       { audioId: 'prologue_3' },
+      ...(tx.s.options.explainRules ? rulesLines(tx) : []),
       { audioId: 'intro', ambient: null },
     ],
     'revealCheck',
   );
+}
+
+/** Ordre de présentation des personnages : les loups d'abord, les simples villageois à la fin. */
+const ROLE_ORDER: ReadonlyArray<RoleId> = ['loup', 'loup-blanc', ...SPECIAL_ROLES, 'villageois'];
+
+/**
+ * Les règles en quelques phrases, puis seulement les personnages de cette partie
+ * (la composition est publique : elle est affichée dans la salle d'attente).
+ */
+function rulesLines(tx: Tx): Line[] {
+  const present = new Set(tx.s.players.map((p) => p.role));
+  const lines: Line[] = [{ audioId: 'rules_1' }, { audioId: 'rules_2' }, { audioId: 'rules_3' }, { audioId: 'rules_4' }];
+  if (tx.s.options.secretCards !== 'none') lines.push({ audioId: 'rules_cards' });
+  lines.push({ audioId: 'rules_roles' });
+  for (const role of ROLE_ORDER) {
+    if (present.has(role)) lines.push({ audioId: `role_${role}` as NarrationId });
+  }
+  return lines;
 }
 
 /** La nuit commence quand l'intro est finie ET que tout le monde a vu sa carte. */

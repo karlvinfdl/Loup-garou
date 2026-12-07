@@ -59,6 +59,8 @@ export interface GameOptions {
   wolves: number | null;
   /** Rôles spéciaux cochés par l'hôte ; null = suggestion automatique. */
   specialRoles: RoleId[] | null;
+  /** Le narrateur explique les règles et les personnages de la partie après l'histoire du début. */
+  explainRules: boolean;
 }
 
 export type DeathCause = 'wolves' | 'poison' | 'vote' | 'hunter' | 'grief' | 'white_wolf' | 'gun' | 'trap';

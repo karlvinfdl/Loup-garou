@@ -461,3 +461,38 @@ describe('parties complètes au hasard', () => {
     }
   });
 });
+
+describe('explication des règles', () => {
+  /** Toutes les répliques jusqu'à l'ouverture de la découverte des cartes. */
+  function startLines(e: GameEngine, clock: Clock): string[] {
+    e.start(clock.now);
+    const ids: string[] = [];
+    for (let i = 0; i < 60 && e.snapshot.phase.stage === 'intro'; i++) {
+      ids.push(...e.takeCues().map((c) => c.audioId ?? ''));
+      e.advance(clock.add(SETTINGS.narrationTimeoutMs));
+    }
+    return ids;
+  }
+
+  it('désactivée par défaut : l’histoire, puis directement les cartes', () => {
+    expect(startLines(newGame(6), new Clock())).toEqual(['prologue_1', 'prologue_2', 'prologue_3', 'intro']);
+  });
+
+  it('activée : les règles, puis seulement les personnages de la partie, loups d’abord', () => {
+    const e = newGame(6, { explainRules: true, specialRoles: ['voyante', 'sorciere'], wolves: 1 });
+    const ids = startLines(e, new Clock());
+    expect(ids.slice(0, 3)).toEqual(['prologue_1', 'prologue_2', 'prologue_3']);
+    expect(ids).toContain('rules_cards');
+    const roles = ids.filter((id) => id.startsWith('role_'));
+    expect(roles).toEqual(['role_loup', 'role_voyante', 'role_sorciere', 'role_villageois']);
+    expect(ids.at(-1)).toBe('intro');
+    expect(e.snapshot.phase).toMatchObject({ name: 'reveal', stage: 'open' });
+  });
+
+  it('sans cartes secrètes, on n’en parle pas ; un mauvais réglage est refusé', () => {
+    const ids = startLines(newGame(6, { explainRules: true, secretCards: 'none' }), new Clock());
+    expect(ids).toContain('rules_1');
+    expect(ids).not.toContain('rules_cards');
+    expect(newGame(6).setOptions({ explainRules: 'oui' as never })).toMatchObject({ ok: false, error: 'badOption' });
+  });
+});

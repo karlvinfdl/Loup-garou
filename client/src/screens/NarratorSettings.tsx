@@ -84,6 +84,16 @@ export function NarratorSettings({ view }: { view: PlayerView }) {
         disabled={busy}
       />
       <Choice
+        label="Expliquer les règles et les personnages"
+        value={options.explainRules ? 'on' : 'off'}
+        choices={[
+          ['off', 'Non'],
+          ['on', 'Oui, au début'],
+        ]}
+        onChange={(v) => set({ explainRules: v === 'on' })}
+        disabled={busy}
+      />
+      <Choice
         label="Durée du débat"
         value={String(options.debateMinutes)}
         choices={DEBATE_CHOICES.map((m) => [String(m), `${m} min`] as const)}

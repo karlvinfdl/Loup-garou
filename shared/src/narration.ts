@@ -10,6 +10,37 @@ export const NARRATION = {
   prologue_2:
     'Mais depuis quelques nuits, des hurlements montent de la forêt. Et certains villageois ne sont plus tout à fait ce qu’ils prétendent être.',
   prologue_3: 'Bienvenue à Brumeval. La partie commence. Préparez-vous.',
+  // Explication des règles (réglage « Expliquer les règles »), juste après l'histoire.
+  rules_1:
+    'Voici les règles. Parmi vous se cachent des loups-garous. Les villageois doivent les démasquer. Les loups, eux, doivent dévorer le village sans se faire prendre.',
+  rules_2:
+    'Chaque nuit, tout le monde ferme les yeux. Je réveille les personnages un par un, et ils agissent en secret sur leur téléphone.',
+  rules_3:
+    'Chaque matin, j’annonce les victimes de la nuit. Le village débat, puis vote sur son téléphone pour éliminer un suspect. On peut voter pendant le débat.',
+  rules_4: 'Un joueur éliminé ne parle plus et ne révèle rien. Il regarde la fin de la partie en silence.',
+  rules_cards:
+    'Chaque matin, un joueur reçoit aussi une carte secrète sur son téléphone, avec un petit pouvoir. Gardez-la pour vous jusqu’au bon moment.',
+  rules_roles: 'Voici les personnages de cette partie.',
+  role_loup:
+    'Les loups-garous se réveillent chaque nuit et choisissent ensemble une victime. Le jour, ils font semblant d’être de simples villageois.',
+  'role_loup-blanc':
+    'Le loup blanc chasse avec la meute, mais une nuit sur deux, il peut dévorer un autre loup. Il ne gagne que s’il est le dernier survivant.',
+  role_voyante: 'La voyante découvre chaque nuit le vrai rôle d’un joueur de son choix.',
+  role_sorciere:
+    'La sorcière a deux potions : une pour sauver la victime des loups, une pour empoisonner quelqu’un. Chacune ne sert qu’une fois.',
+  role_chasseur: 'Le chasseur, s’il meurt, tire aussitôt sur le joueur de son choix et l’emporte avec lui.',
+  'role_petite-fille':
+    'La petite fille espionne les loups : pendant leur tour, elle entrevoit la première lettre du prénom de leur victime.',
+  role_cupidon: 'Cupidon, la première nuit, rend deux joueurs amoureux. Si l’un meurt, l’autre meurt de chagrin.',
+  'role_chaperon-rouge': 'Le chaperon rouge ne peut pas être dévoré par les loups tant que le chasseur est en vie.',
+  role_salvateur:
+    'Le salvateur protège chaque nuit un joueur contre les loups, mais jamais le même deux nuits de suite.',
+  role_idiot: 'L’idiot du village, s’il est éliminé par le vote, est épargné. Mais il perd le droit de voter.',
+  role_ancien: 'L’ancien est robuste : il survit à la première attaque des loups.',
+  role_corbeau:
+    'Le corbeau peut accuser un joueur chaque nuit. Au vote suivant, ce joueur part avec deux voix contre lui.',
+  role_villageois:
+    'Les simples villageois n’ont pas de pouvoir, mais leur flair et leur vote sont les meilleures armes du village.',
   intro: 'Chacun va découvrir sa carte en secret. Ne montrez votre écran à personne.',
   night_1: 'La nuit tombe sur le village. Tout le monde ferme les yeux.',
   night_2: 'Le soleil disparaît derrière la forêt. Le village s’endort.',

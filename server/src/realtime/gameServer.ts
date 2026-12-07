@@ -48,6 +48,7 @@ const optionsSchema = z
     secretCards: z.enum(['none', 'screen']),
     wolves: z.number().int().min(0).max(SETTINGS.maxPlayers).nullable(),
     specialRoles: z.array(z.string().max(30)).max(20).nullable(),
+    explainRules: z.boolean(),
   })
   .partial()
   .strict();
