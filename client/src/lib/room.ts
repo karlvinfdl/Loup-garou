@@ -11,6 +11,7 @@ import type {
   ServerToClientEvents,
   Session,
 } from '@lg/shared';
+import { speaker } from '../audio/speaker';
 import { clearSession, loadSession, saveSession } from './session';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -26,15 +27,6 @@ export interface ClientState {
   closed: 'kicked' | 'expired' | 'left' | null;
 }
 
-/** Temps de lecture d'une réplique tant qu'il n'y a pas de son (étape 7). */
-const MS_PER_WORD = 380;
-const MIN_READ_MS = 1800;
-const MAX_READ_MS = 9000;
-export function readingTime(text: string): number {
-  const words = text.trim().split(/\s+/).length;
-  return Math.min(MAX_READ_MS, Math.max(MIN_READ_MS, words * MS_PER_WORD));
-}
-
 class RoomClient {
   private readonly socket: GameSocket = io({ transports: ['websocket', 'polling'] });
   private state: ClientState = {
@@ -46,6 +38,8 @@ class RoomClient {
     closed: null,
   };
   private readonly listeners = new Set<() => void>();
+  /** Les répliques se disent l'une après l'autre. */
+  private speech: Promise<void> = Promise.resolve();
 
   constructor() {
     this.socket.on('connect', () => {
@@ -120,12 +114,18 @@ class RoomClient {
   }
 
   /**
-   * Narrateur « muet » (le son arrive à l'étape 7) : affiche la réplique,
-   * puis dit au serveur qu'elle est finie. Le serveur ignore les numéros périmés.
+   * Appareil narrateur : dit la réplique (son), puis prévient le serveur qu'elle est finie.
+   * Si le son a été transféré sur un autre appareil, c'est lui qui prévient (sinon : secours de 15 s).
    */
   private onCue(cue: NarrationCue): void {
     this.set({ cue });
-    setTimeout(() => this.socket.emit('narration:ended', { seq: cue.seq }), readingTime(cue.text));
+    const room = this.state.session?.code ?? '';
+    this.speech = this.speech
+      .then(() => speaker.say(cue, room))
+      .catch(() => undefined)
+      .then(() => {
+        if (speaker.settings.soundHere) this.socket.emit('narration:ended', { seq: cue.seq });
+      });
   }
 
   private set(patch: Partial<ClientState>): void {

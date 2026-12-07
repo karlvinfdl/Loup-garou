@@ -8,7 +8,9 @@
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "images": "tsx scripts/images.ts"
+    "images": "tsx scripts/images.ts",
+    "narration": "tsx --env-file-if-exists=.env scripts/generate-narration.ts",
+    "sfx": "tsx --env-file-if-exists=.env scripts/generate-sfx.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

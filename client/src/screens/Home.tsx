@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { SETTINGS } from '@lg/shared';
+import { speaker } from '../audio/speaker';
 import { LOGO } from '../lib/assets';
 import { roomClient } from '../lib/room';
 import { navigate } from '../lib/router';
@@ -63,7 +64,13 @@ export function Home() {
           <button className="primary" onClick={() => setMode('join')}>
             Rejoindre une partie
           </button>
-          <button disabled={busy} onClick={() => void run(() => roomClient.create(), goToGame)}>
+          <button
+            disabled={busy}
+            onClick={() => {
+              speaker.unlock(); // ce toucher débloque le son (iOS)
+              void run(() => roomClient.create(), goToGame);
+            }}
+          >
             Créer une partie
           </button>
           <p className="hint center">

@@ -13,7 +13,7 @@ export function loadSession(): Session | null {
       typeof value === 'object' &&
       value !== null &&
       typeof (value as Session).code === 'string' &&
-      typeof (value as Session).playerId === 'string' &&
+      ((value as Session).playerId === null || typeof (value as Session).playerId === 'string') &&
       typeof (value as Session).token === 'string'
     ) {
       return value as Session;
@@ -37,3 +37,23 @@ const NAME_KEY = 'lg.name';
 /** Le dernier prénom utilisé, pour ne pas le retaper. */
 export const lastName = (): string => localStorage.getItem(NAME_KEY) ?? '';
 export const rememberName = (name: string): void => localStorage.setItem(NAME_KEY, name.trim());
+
+/**
+ * Lien « transférer le son » (/speaker/CODE#jeton) : cet appareil devient le haut-parleur
+ * de la partie (il rejoint comme narrateur, sans être joueur), puis on efface le jeton de l'adresse.
+ */
+function adoptSpeakerLink(): void {
+  const match = /^\/speaker\/([A-Za-z]{4})\/?$/.exec(location.pathname);
+  const token = location.hash.slice(1);
+  if (!match || !token) return;
+  const code = match[1]!.toUpperCase();
+  saveSession({ code, playerId: null, token });
+  try {
+    const sound = JSON.parse(localStorage.getItem('lg.sound') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('lg.sound', JSON.stringify({ ...sound, soundHere: true }));
+  } catch {
+    localStorage.setItem('lg.sound', JSON.stringify({ soundHere: true }));
+  }
+  history.replaceState(null, '', `/play/${code}`);
+}
+adoptSpeakerLink();

@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SRC = join(ROOT, 'assets-source');
@@ -36,7 +36,7 @@ const out = (...parts: string[]) => {
   mkdirSync(dirname(path), { recursive: true });
   return path;
 };
-const webp = (img: sharp.Sharp, path: string) => img.webp({ quality: QUALITY }).toFile(path);
+const webp = (img: Sharp, path: string) => img.webp({ quality: QUALITY }).toFile(path);
 
 // ---------- Illustrations provisoires (aucun texte) ----------
 

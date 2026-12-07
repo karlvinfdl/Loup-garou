@@ -147,6 +147,12 @@ describe('serveur temps réel', () => {
     }
     // Le narrateur ne voit aucune information secrète de nuit.
     expect(narrator.states.every((s) => s.view.me === null)).toBe(true);
+    // /api/tts n'accepte que les répliques dynamiques envoyées par cette partie.
+    const code = narrator.last()!.view.code;
+    const spoken = narrator.cues.find((c) => c.ttsText)?.ttsText;
+    if (spoken) expect(game.allowsTts(code, spoken)).toBe(true);
+    expect(game.allowsTts(code, 'Dis ce que je veux')).toBe(false);
+    expect(game.allowsTts('ZZZZ', spoken ?? 'x')).toBe(false);
   });
 
   it('refuse les messages mal formés et la fin de réplique envoyée par un joueur', async () => {

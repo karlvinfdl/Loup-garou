@@ -5,6 +5,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import { ROLE_NAMES, SETTINGS, type NarrationCue, type RoomState } from '@lg/shared';
+import { speaker } from '../audio/speaker';
+import { SoundPanel, UnlockSound } from '../components/SoundPanel';
 import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor, LOGO } from '../lib/assets';
@@ -82,6 +84,7 @@ export function NarratorLobby({ room }: { room: RoomState }) {
       )}
 
       <NarratorSettings view={view} />
+      <SoundPanel code={view.code} />
 
       {error && <p className="error">{error}</p>}
 
@@ -92,7 +95,10 @@ export function NarratorLobby({ room }: { room: RoomState }) {
             − Robot
           </button>
         </div>
-        <button className="primary" disabled={missing > 0} onClick={() => void act(() => roomClient.send('game:start'))}>
+        <button className="primary" disabled={missing > 0} onClick={() => {
+            speaker.unlock();
+            void act(() => roomClient.send('game:start'));
+          }}>
           {missing > 0 ? `Encore ${missing} joueur${missing > 1 ? 's' : ''}` : 'Lancer la partie'}
         </button>
       </div>
@@ -127,6 +133,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
           <Timer view={view} />
         </header>
       )}
+      <UnlockSound />
       <p className="subtitle big" aria-live="polite">
         {text ?? ' '}
       </p>

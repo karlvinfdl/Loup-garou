@@ -93,11 +93,16 @@ export interface GameServerOptions {
   autoTick?: boolean;
 }
 
+/** Nombre de répliques dynamiques gardées en mémoire par partie. */
+const SPOKEN_MEMORY = 60;
+
 export class GameServer {
   readonly registry: RoomRegistry;
   private readonly bots: BotDriver;
   private readonly now: () => number;
   private readonly lastSent = new Map<string, Readonly<GameState>>();
+  /** Répliques dynamiques récemment envoyées à chaque narrateur (seules autorisées sur /api/tts). */
+  private readonly spoken = new Map<string, string[]>();
   private timer: NodeJS.Timeout | null = null;
   private lastCleanup = 0;
 
@@ -110,6 +115,11 @@ export class GameServer {
     this.now = options.now ?? Date.now;
     io.on('connection', (socket) => this.onConnection(socket));
     if (options.autoTick !== false) this.timer = setInterval(() => this.tick(), SERVER_CONFIG.tickMs);
+  }
+
+  /** La partie existe et ce texte vient d'elle : le narrateur peut le faire dire par la voix. */
+  allowsTts(code: string, text: string): boolean {
+    return !!this.registry.get(code) && (this.spoken.get(code)?.includes(text) ?? false);
   }
 
   stop(): void {
@@ -356,6 +366,7 @@ export class GameServer {
 
   private closeRoom(code: string): void {
     this.lastSent.delete(code);
+    this.spoken.delete(code);
     this.io.to(code).emit('closed', 'expired');
     for (const socket of this.io.of('/').sockets.values()) {
       if (socket.data.code === code) this.unbind(socket);
@@ -365,7 +376,13 @@ export class GameServer {
 
   /** Envoie les répliques au narrateur et, si la partie a changé, sa vue à chacun. */
   private sync(room: Room): void {
-    for (const cue of room.engine.takeCues()) this.io.to(narratorRoom(room.code)).emit('cue', cue);
+    for (const cue of room.engine.takeCues()) {
+      if (cue.ttsText) {
+        const recent = [...(this.spoken.get(room.code) ?? []), cue.ttsText].slice(-SPOKEN_MEMORY);
+        this.spoken.set(room.code, recent);
+      }
+      this.io.to(narratorRoom(room.code)).emit('cue', cue);
+    }
     const state = room.engine.snapshot;
     if (this.lastSent.get(room.code) === state) return;
     this.lastSent.set(room.code, state);

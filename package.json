@@ -7,7 +7,10 @@
     "build": "pnpm --filter @lg/client build",
     "start": "pnpm --filter @lg/server start",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "images": "pnpm --filter @lg/server images",
+    "narration": "pnpm --filter @lg/server narration",
+    "sfx": "pnpm --filter @lg/server sfx"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
