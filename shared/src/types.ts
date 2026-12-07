@@ -1,0 +1,73 @@
+// Types communs au serveur et au client.
+
+export type PlayerId = string;
+
+/** Tous les rôles prévus par le brief (les noms collent aux images : cards/{id}.webp). */
+export type RoleId =
+  | 'loup'
+  | 'loup-blanc'
+  | 'voyante'
+  | 'sorciere'
+  | 'chasseur'
+  | 'villageois'
+  | 'petite-fille'
+  | 'cupidon'
+  | 'chaperon-rouge'
+  | 'salvateur'
+  | 'idiot'
+  | 'ancien'
+  | 'corbeau';
+
+export type Camp = 'village' | 'loups' | 'solo';
+
+/** Qui a gagné la partie. */
+export type Winner = 'village' | 'loups';
+
+export type SfxId =
+  | 'amb_night'
+  | 'amb_day'
+  | 'snore'
+  | 'howl'
+  | 'growl'
+  | 'seer'
+  | 'witch'
+  | 'rooster'
+  | 'bell'
+  | 'reload'
+  | 'gunshot'
+  | 'drumroll'
+  | 'card'
+  | 'village_win'
+  | 'wolves_win';
+
+export type AmbientId = 'amb_night' | 'amb_day';
+
+export type SeerMode = 'phone' | 'real';
+export type SecretCardsMode = 'none' | 'screen';
+export type DebateMinutes = 1 | 2 | 3 | 5;
+
+export interface GameOptions {
+  debateMinutes: DebateMinutes;
+  seerMode: SeerMode;
+  secretCards: SecretCardsMode;
+  /** Nombre de loups simples choisi par l'hôte ; null = suggestion automatique. */
+  wolves: number | null;
+  /** Rôles spéciaux cochés par l'hôte ; null = suggestion automatique. */
+  specialRoles: RoleId[] | null;
+}
+
+export type DeathCause = 'wolves' | 'poison' | 'vote' | 'hunter';
+
+/** Actions qu'un joueur envoie depuis son téléphone. */
+export type Action =
+  | { type: 'ready' }
+  | { type: 'wolves.pick'; target: PlayerId }
+  | { type: 'seer.look'; target: PlayerId }
+  | { type: 'seer.done' }
+  | { type: 'witch.decide'; save: boolean; poison: PlayerId | null }
+  | { type: 'hunter.shoot'; target: PlayerId }
+  | { type: 'vote'; target: PlayerId | null }
+  | { type: 'debate.addTime' }
+  | { type: 'debate.skip' };
+
+export type ActionType = Action['type'];
