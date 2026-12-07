@@ -19,7 +19,7 @@ assets-source/   tes images d'origine (hors Git)
 - voyante (« sur le téléphone » ou « en vrai »), sorcière, chasseur, petite fille, Cupidon, chaperon rouge, salvateur, idiot du village, ancien, corbeau ;
 - villageois.
 
-**Cartes secrètes (10) :** fusil, potion de protection, œil de chouette, bulletin double, bâillon, lettre anonyme, piège à loup, amulette, somnambule, déguisement.
+**Cartes secrètes (10) :** fusil, potion de protection, œil de chouette, bulletin double, bâillon, lettre anonyme, piège à loup, amulette, somnambule, déguisement. Un loup ne reçoit que le déguisement, et ne peut jamais tirer au fusil (même s'il l'avait avant de devenir loup).
 
 **Fin de partie :**
 - victoire du village, des loups, du loup blanc ou des amoureux, ou égalité si tout le monde meurt ;
