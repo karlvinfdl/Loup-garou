@@ -15,10 +15,10 @@ export function useSpeaker() {
 /** Gros bouton quand le navigateur bloque encore le son (par exemple après un rechargement). */
 export function UnlockSound() {
   const s = useSpeaker();
-  if (!s.locked || !s.settings.soundHere) return null;
+  if (!s.settings.soundHere || (!s.locked && !s.elsewhere)) return null;
   return (
     <button className="unlock" onClick={() => s.unlock()}>
-      🔊 Touchez ici pour activer le son
+      {s.locked ? '🔊 Touchez ici pour activer le son' : '🔊 Le son sort d’un autre onglet : touchez ici pour l’avoir ici'}
     </button>
   );
 }

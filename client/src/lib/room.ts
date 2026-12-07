@@ -116,6 +116,7 @@ class RoomClient {
   /**
    * Appareil narrateur : dit la réplique (son), puis prévient le serveur qu'elle est finie.
    * Si le son a été transféré sur un autre appareil, c'est lui qui prévient (sinon : secours de 15 s).
+   * Si la page est ouverte deux fois, seule celle qui parle prévient (l'autre finirait trop tôt).
    */
   private onCue(cue: NarrationCue): void {
     this.set({ cue });
@@ -123,9 +124,11 @@ class RoomClient {
     this.speech = this.speech
       .then(() => speaker.say(cue, room))
       .catch(() => undefined)
-      .then(() => {
-        if (speaker.settings.soundHere) this.socket.emit('narration:ended', { seq: cue.seq });
-      });
+      .then(() => speaker.shouldReport())
+      .then((report) => {
+        if (report) this.socket.emit('narration:ended', { seq: cue.seq });
+      })
+      .catch(() => undefined);
   }
 
   private set(patch: Partial<ClientState>): void {

@@ -1,6 +1,7 @@
 // Le haut-parleur de la partie : SEUL l'appareil narrateur joue du son.
 // Ordre d'une réplique : bruitage → courte pause → voix. L'ambiance baisse pendant la voix.
-// Secours : bruitages synthétisés, puis voix du navigateur, puis simple temps de lecture.
+// Secours : bruitages synthétisés ; si la voix n'arrive pas, les sous-titres restent le temps de lecture.
+// Jamais la voix du navigateur (une autre voix casserait l'ambiance).
 
 import type { AmbientId, NarrationCue, SfxId } from '@lg/shared';
 import { playSynth, startSynthAmbient } from './synth';
@@ -18,7 +19,8 @@ const STORAGE_KEY = 'lg.sound';
 const PAUSE_AFTER_SFX_MS = 300;
 const MAX_SFX_WAIT_MS = 3000;
 const DUCK_RATIO = 0.25;
-const SPEECH_GUARD_MS = 14_000;
+/** Verrou partagé entre les onglets : un seul parle. */
+const LEAD_LOCK = 'lg-speaker';
 const MS_PER_WORD = 380;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -47,9 +49,17 @@ class Speaker {
   private stopAmbient: (() => void) | null = null;
   private settingsValue = loadSettings();
   private readonly listeners = new Set<() => void>();
+  /** Cette page est celle qui parle (voir claimLead). */
+  private lead = false;
+  private claiming = false;
 
   get settings(): SoundSettings {
     return this.settingsValue;
+  }
+
+  /** Une autre page de ce navigateur parle à la place de celle-ci. */
+  get elsewhere(): boolean {
+    return !this.lead && !this.locked;
   }
 
   /** Le son est bloqué tant qu'on n'a pas touché l'écran (règle des navigateurs, surtout iOS). */
@@ -87,7 +97,7 @@ class Speaker {
         silent.start();
       }
       void this.ctx.resume().then(() => this.changed());
-      window.speechSynthesis?.getVoices();
+      this.claimLead();
     } catch {
       // Pas de Web Audio : la voix du navigateur et les sous-titres prendront le relais.
     }
@@ -109,7 +119,7 @@ class Speaker {
   async say(cue: NarrationCue, room: string): Promise<void> {
     const on = this.settingsValue.soundHere;
     if (cue.ambient !== undefined) this.setAmbient(cue.ambient);
-    if (!on) return sleep(readingTime(cue.text));
+    if (!on || !this.lead) return sleep(readingTime(cue.text));
     if (cue.sfx && this.settingsValue.sfxOn) {
       const seconds = await this.playSfx(cue.sfx);
       await sleep(Math.min(seconds * 1000, MAX_SFX_WAIT_MS) + PAUSE_AFTER_SFX_MS);
@@ -144,6 +154,10 @@ class Speaker {
 
   // ---------- voix ----------
 
+  /**
+   * Toujours la voix du narrateur (MP3 ElevenLabs), jamais la voix du navigateur :
+   * mélanger deux voix casse l'ambiance. Si le son n'arrive pas, les sous-titres restent le temps de lecture.
+   */
   private async speak(cue: NarrationCue, room: string): Promise<void> {
     const url = cue.audioId
       ? `/audio/${cue.audioId}.mp3`
@@ -152,33 +166,47 @@ class Speaker {
         : null;
     const buffer = url ? await this.load(url, !cue.audioId) : null;
     if (buffer && this.voiceBus && !this.locked) return this.playBuffer(buffer, this.voiceBus);
-    if (await this.browserVoice(cue.ttsText ?? cue.text)) return;
     await sleep(readingTime(cue.text));
   }
 
-  private browserVoice(text: string): Promise<boolean> {
-    const synth = window.speechSynthesis;
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return Promise.resolve(false);
-    return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'fr-FR';
-      u.rate = 0.95;
-      const french = synth.getVoices().find((v) => v.lang.startsWith('fr'));
-      if (french) u.voice = french;
-      const guard = setTimeout(() => {
-        synth.cancel();
-        resolve(true);
-      }, Math.max(SPEECH_GUARD_MS, readingTime(text) * 1.5));
-      u.onend = () => {
-        clearTimeout(guard);
-        resolve(true);
-      };
-      u.onerror = () => {
-        clearTimeout(guard);
-        resolve(false);
-      };
-      synth.speak(u);
-    });
+  // ---------- un seul haut-parleur par navigateur ----------
+
+  /**
+   * Si la page du narrateur est ouverte deux fois (deux onglets, l'appli et le navigateur),
+   * seule la dernière touchée parle : sinon chaque phrase serait dite deux fois.
+   */
+  private claimLead(): void {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (!locks) {
+      this.lead = true;
+      return;
+    }
+    if (this.lead || this.claiming) return;
+    this.claiming = true;
+    locks
+      .request(LEAD_LOCK, { steal: true }, () => {
+        this.lead = true;
+        this.claiming = false;
+        this.changed();
+        return new Promise<void>(() => undefined); // gardé jusqu'à la fermeture de la page
+      })
+      .catch(() => {
+        // Une autre page a pris le relais : celle-ci se tait.
+        this.lead = false;
+        this.halt();
+        this.claiming = false;
+        this.changed();
+      });
+  }
+
+  /** Cette page doit-elle prévenir le serveur qu'une phrase est finie ? (oui si personne d'autre ne parle) */
+  async shouldReport(): Promise<boolean> {
+    if (!this.settingsValue.soundHere) return false;
+    if (this.lead) return true;
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (!locks) return true;
+    const state = await locks.query().catch(() => null);
+    return !state?.held?.some((l) => l.name === LEAD_LOCK);
   }
 
   // ---------- bruitages et ambiances ----------
@@ -203,7 +231,7 @@ class Speaker {
   private startAmbient(id: AmbientId): void {
     const ctx = this.ctx;
     const bus = this.ambientBus;
-    if (!ctx || !bus || !this.settingsValue.sfxOn || !this.settingsValue.soundHere) return;
+    if (!ctx || !bus || !this.lead || !this.settingsValue.sfxOn || !this.settingsValue.soundHere) return;
     let stopped = false;
     let stop: () => void = () => {
       stopped = true;
