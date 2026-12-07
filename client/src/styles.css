@@ -1255,3 +1255,20 @@ h2::after {
     opacity: 0;
   }
 }
+
+/* ---------- « C'est ton tour » : lueur de braise sur le bord de l'écran ---------- */
+.game.my-turn::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 3px rgba(227, 133, 58, 0.9), inset 0 0 80px 20px rgba(227, 133, 58, 0.45);
+  animation: turn-glow 0.8s ease-in-out 3;
+}
+
+@keyframes turn-glow {
+  50% {
+    opacity: 0.25;
+  }
+}

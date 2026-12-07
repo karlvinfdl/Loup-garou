@@ -9,13 +9,17 @@ import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
+import { useWakeLock } from '../lib/wakeLock';
 import { PHASE_LABELS } from '../lib/labels';
 import { useAction } from '../lib/useAction';
 import { EndRecap } from './End';
 import { DayPanel } from './game/DayPanel';
 import { NightPanel } from './game/NightPanel';
 
-const TURN_VIBRATION_MS = 200;
+/** Deux pulsations brèves : « c'est ton tour » (la seule vibration permise sur un téléphone de joueur). */
+const TURN_VIBRATION: number[] = [250, 120, 250];
+/** Durée du signal lumineux (pour les iPhone, qui ne vibrent pas depuis un site). */
+const TURN_GLOW_MS = 2400;
 
 /** C'est à moi d'agir (et pas seulement d'espionner ou de montrer ma carte). */
 function isMyTurn(me: MeView): boolean {
@@ -23,21 +27,33 @@ function isMyTurn(me: MeView): boolean {
   return me.mustShoot || !!(n && (n.wolves || n.seer || n.witch || n.cupid || n.guardian || n.whiteWolf || n.raven));
 }
 
-/** Vibration courte quand mon tour commence : la seule autorisée sur un téléphone de joueur. */
-function useTurnVibration(me: MeView): void {
+/** Quand mon tour commence : vibration courte et lueur à l'écran. Renvoie true pendant la lueur. */
+function useTurnSignal(me: MeView): boolean {
   const myTurn = isMyTurn(me);
   const before = useRef(myTurn);
+  const [glow, setGlow] = useState(false);
   useEffect(() => {
-    if (myTurn && !before.current) navigator.vibrate?.(TURN_VIBRATION_MS);
+    const started = myTurn && !before.current;
     before.current = myTurn;
+    if (!started) return;
+    navigator.vibrate?.(TURN_VIBRATION);
+    setGlow(true);
   }, [myTurn]);
+  // Minuteur à part : il ne doit pas être annulé quand le tour se termine avant la fin de la lueur.
+  useEffect(() => {
+    if (!glow) return;
+    const timer = setTimeout(() => setGlow(false), TURN_GLOW_MS);
+    return () => clearTimeout(timer);
+  }, [glow]);
+  return glow;
 }
 
 export function Game({ room }: { room: RoomState }) {
   const { view } = room;
   const me = view.me!;
   const [cardOpen, setCardOpen] = useState(false);
-  useTurnVibration(me);
+  const glow = useTurnSignal(me);
+  useWakeLock(true);
 
   const phase = view.phase.name;
   const night = phase === 'night';
@@ -50,7 +66,7 @@ export function Game({ room }: { room: RoomState }) {
   else main = <DayPanel view={view} me={me} />;
 
   return (
-    <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}`} style={style}>
+    <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}${glow ? ' my-turn' : ''}`} style={style}>
       <SceneReveal phase={phase} winner={view.winner} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}

@@ -11,6 +11,7 @@ import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor, LOGO } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
+import { useWakeLock } from '../lib/wakeLock';
 import { PHASE_LABELS } from '../lib/labels';
 import { roomClient } from '../lib/room';
 import { useAction } from '../lib/useAction';
@@ -114,6 +115,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
   const inDebate = phase === 'debate' && view.phase.stage === 'open';
   const text = cue?.text ?? view.subtitle;
   const style = { '--bg': `url(${backgroundFor(phase, view.winner)})` } as CSSProperties;
+  useWakeLock(true);
 
   const endButtons = (
     <div className="stack">
