@@ -7,11 +7,13 @@
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "start": "tsx --env-file-if-exists=.env src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "images": "tsx scripts/images.ts"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@vitest/coverage-v8": "^5.1.2",
+    "sharp": "^0.35.6",
     "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "vitest": "^5.1.2"
