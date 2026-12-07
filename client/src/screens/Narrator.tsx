@@ -10,6 +10,7 @@ import { SoundPanel, UnlockSound } from '../components/SoundPanel';
 import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor, LOGO } from '../lib/assets';
+import { SceneReveal } from '../components/SceneReveal';
 import { PHASE_LABELS } from '../lib/labels';
 import { roomClient } from '../lib/room';
 import { useAction } from '../lib/useAction';
@@ -133,6 +134,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
           <Timer view={view} />
         </header>
       )}
+      <SceneReveal phase={phase} winner={view.winner} />
       <UnlockSound />
       <p className="subtitle big" aria-live="polite">
         {text ?? ' '}

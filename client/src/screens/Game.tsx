@@ -8,6 +8,7 @@ import { RoleCard } from '../components/RoleCard';
 import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor } from '../lib/assets';
+import { SceneReveal } from '../components/SceneReveal';
 import { PHASE_LABELS } from '../lib/labels';
 import { useAction } from '../lib/useAction';
 import { EndRecap } from './End';
@@ -50,6 +51,7 @@ export function Game({ room }: { room: RoomState }) {
 
   return (
     <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}`} style={style}>
+      <SceneReveal phase={phase} winner={view.winner} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}
       </p>
