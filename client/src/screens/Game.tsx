@@ -12,6 +12,8 @@ import { SceneReveal } from '../components/SceneReveal';
 import { Prologue } from '../components/Prologue';
 import { useWakeLock } from '../lib/wakeLock';
 import { PauseBanner } from '../components/Pause';
+import { PhoneVoiceToggle } from '../components/SoundPanel';
+import { navigate } from '../lib/router';
 import { PHASE_LABELS } from '../lib/labels';
 import { useAction } from '../lib/useAction';
 import { EndRecap } from './End';
@@ -70,7 +72,9 @@ export function Game({ room }: { room: RoomState }) {
   return (
     <main className={`screen game phase-${phase} ${night ? 'is-night' : 'is-day'}${glow ? ' my-turn' : ''}${view.paused ? ' is-paused' : ''}`} style={style}>
       <SceneReveal phase={phase} winner={view.winner} />
-      <Prologue view={view} caption={view.subtitle} />
+      <Prologue view={view} caption={view.subtitle}>
+        <PhoneVoiceToggle compact />
+      </Prologue>
       <PauseBanner view={view} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}
@@ -95,6 +99,12 @@ export function Game({ room }: { room: RoomState }) {
       )}
       {!night && phase !== 'reveal' && phase !== 'end' && <Village view={view} me={me} />}
       {cardOpen && <CardSheet view={view} me={me} onClose={() => setCardOpen(false)} />}
+      <footer className="game-foot">
+        <PhoneVoiceToggle compact />
+        <button className="link" onClick={() => navigate('/')}>
+          {phase === 'end' ? 'Retour à l’accueil' : 'Quitter la partie'}
+        </button>
+      </footer>
     </main>
   );
 }

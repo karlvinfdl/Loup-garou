@@ -16,6 +16,7 @@ import { useWakeLock } from '../lib/wakeLock';
 import { PauseBanner, PauseButton } from '../components/Pause';
 import { PHASE_LABELS } from '../lib/labels';
 import { roomClient } from '../lib/room';
+import { navigate } from '../lib/router';
 import { useAction } from '../lib/useAction';
 import { EndRecap } from './End';
 import { DayNews, Verdict } from './game/DayPanel';
@@ -105,6 +106,9 @@ export function NarratorLobby({ room }: { room: RoomState }) {
           }}>
           {missing > 0 ? `Encore ${missing} joueur${missing > 1 ? 's' : ''}` : 'Lancer la partie'}
         </button>
+        <button className="link" onClick={() => navigate('/')}>
+          Fermer la partie
+        </button>
       </div>
     </main>
   );
@@ -124,7 +128,7 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
       <button className="primary" disabled={busy} onClick={() => void act(() => roomClient.send('game:restart'))}>
         Rejouer avec les mêmes joueurs
       </button>
-      <button className="link" onClick={() => roomClient.forget()}>
+      <button className="link" onClick={() => void roomClient.close().then(() => navigate('/', true))}>
         Nouvelle partie
       </button>
     </div>
@@ -178,6 +182,11 @@ export function NarratorGame({ room, cue }: { room: RoomState; cue: NarrationCue
       {error && <p className="error">{error}</p>}
 
       {phase !== 'end' && <Village view={view} me={null} bots={bots} />}
+      {phase !== 'end' && (
+        <button className="link" onClick={() => navigate('/')}>
+          Quitter la partie
+        </button>
+      )}
     </main>
   );
 }

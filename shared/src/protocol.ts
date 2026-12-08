@@ -32,6 +32,8 @@ export interface ClientToServerEvents {
   'room:options': (payload: Partial<GameOptions>, reply: Reply) => void;
   'room:addBot': (reply: Reply) => void;
   'room:removeBot': (reply: Reply) => void;
+  /** Le narrateur ferme la partie pour tout le monde. */
+  'room:close': (reply: Reply) => void;
   'game:start': (reply: Reply) => void;
   /** Rejouer avec les mêmes joueurs. */
   'game:restart': (reply: Reply) => void;
@@ -41,6 +43,9 @@ export interface ClientToServerEvents {
   /** Le narrateur a fini de jouer une réplique. */
   'narration:ended': (payload: { seq: number }) => void;
 }
+
+/** Pourquoi la partie s'est fermée pour ce téléphone (« closed » : le narrateur l'a fermée). */
+export type CloseReason = 'kicked' | 'expired' | 'left' | 'closed';
 
 /** Ce que chaque téléphone reçoit : sa vue filtrée, plus des infos de salle. */
 export interface RoomState {
@@ -52,8 +57,11 @@ export interface RoomState {
 
 export interface ServerToClientEvents {
   state: (state: RoomState) => void;
-  /** Envoyé seulement à l'appareil narrateur. */
+  /**
+   * Une réplique du narrateur. Le narrateur la dit ; un joueur ne l'entend que s'il a activé
+   * « le son du narrateur sur mon téléphone » (partie à distance). Rien de secret dedans : c'est le sous-titre.
+   */
   cue: (cue: NarrationCue) => void;
   /** La partie est fermée pour ce téléphone. */
-  closed: (reason: 'kicked' | 'expired' | 'left') => void;
+  closed: (reason: CloseReason) => void;
 }

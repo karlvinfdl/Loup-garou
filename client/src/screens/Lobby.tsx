@@ -1,8 +1,9 @@
-// Salle d'attente sur le téléphone d'un joueur : la liste, et « Quitter ».
+// Salle d'attente sur le téléphone d'un joueur : la liste, le son du narrateur (à distance), et « Quitter ».
 // Le code, le QR et les boutons de l'organisateur sont sur l'appareil narrateur.
 
 import { useState } from 'react';
 import { SETTINGS, type RoomState } from '@lg/shared';
+import { PhoneVoiceToggle } from '../components/SoundPanel';
 import { roomClient } from '../lib/room';
 
 export function Lobby({ room }: { room: RoomState }) {
@@ -40,6 +41,8 @@ export function Lobby({ room }: { room: RoomState }) {
           ))}
         </ul>
       </section>
+
+      <PhoneVoiceToggle />
 
       {error && <p className="error">{error}</p>}
       <div className="stack">

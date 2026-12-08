@@ -4,7 +4,7 @@
 // Les vidéos sont muettes (la voix et les sons viennent du haut-parleur) ; si elles ne se chargent pas,
 // l'image fixe du village reste affichée.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { PlayerView } from '@lg/shared';
 import { backgroundFor } from '../lib/assets';
 
@@ -46,12 +46,14 @@ function Layer({ kind, video, autoStart }: { kind: 'day' | 'night'; video: strin
   );
 }
 
-export function Prologue({ view, caption }: { view: PlayerView; caption?: string | null }) {
+/** `children` : petits boutons posés en haut de la scène (ex. le son du narrateur sur le téléphone d'un joueur). */
+export function Prologue({ view, caption, children }: { view: PlayerView; caption?: string | null; children?: ReactNode }) {
   if (!inPrologue(view) || view.paused) return null;
   return (
     <div className="prologue" aria-live="polite">
       <Layer kind="day" video={DAY_VIDEO} autoStart />
       <Layer kind="night" video={NIGHT_VIDEO} autoStart={false} />
+      {children && <div className="prologue-tools">{children}</div>}
       <p className="prologue-caption" key={caption ?? 'once'}>
         {caption || 'Il était une fois…'}
       </p>

@@ -6,6 +6,7 @@ import { io, type Socket } from 'socket.io-client';
 import type {
   Ack,
   ClientToServerEvents,
+  CloseReason,
   NarrationCue,
   RoomState,
   ServerToClientEvents,
@@ -24,7 +25,7 @@ export interface ClientState {
   room: RoomState | null;
   /** Dernière réplique à dire (seulement sur l'appareil narrateur). */
   cue: NarrationCue | null;
-  closed: 'kicked' | 'expired' | 'left' | null;
+  closed: CloseReason | null;
 }
 
 class RoomClient {
@@ -40,6 +41,9 @@ class RoomClient {
   private readonly listeners = new Set<() => void>();
   /** Les répliques se disent l'une après l'autre. */
   private speech: Promise<void> = Promise.resolve();
+  /** Téléphone d'un joueur : la réplique en cours, et la suivante (on saute celles en retard). */
+  private playerSpeaking = false;
+  private playerNext: NarrationCue | null = null;
 
   constructor() {
     this.socket.on('connect', () => {
@@ -72,7 +76,9 @@ class RoomClient {
   }
 
   /** Envoie une demande au serveur et renvoie sa réponse. */
-  send<E extends 'room:leave' | 'room:addBot' | 'room:removeBot' | 'game:start' | 'game:restart'>(event: E): Promise<Ack>;
+  send<E extends 'room:leave' | 'room:addBot' | 'room:removeBot' | 'room:close' | 'game:start' | 'game:restart'>(
+    event: E,
+  ): Promise<Ack>;
   send<E extends 'room:kick' | 'room:options' | 'game:action' | 'game:narrator'>(
     event: E,
     payload: Parameters<ClientToServerEvents[E]>[0],
@@ -82,16 +88,26 @@ class RoomClient {
     return payload === undefined ? emit.call(this.socket, event) : emit.call(this.socket, event, payload);
   }
 
+  /** Quitte la salle d'attente : on disparaît de la liste des joueurs. */
   async leave(): Promise<Ack> {
     const ack = await this.send('room:leave');
+    if (ack.ok) this.forget('left');
+    return ack;
+  }
+
+  /** Narrateur : ferme la partie pour tout le monde. */
+  async close(): Promise<Ack> {
+    const ack = await this.send('room:close');
     if (ack.ok) this.forget();
     return ack;
   }
 
-  /** Oublie la partie sur ce téléphone (retour à l'accueil). */
-  forget(): void {
+  /** Oublie la partie sur ce téléphone (retour à l'accueil, avec un petit message si `reason`). */
+  forget(reason: CloseReason | null = null): void {
     clearSession();
-    this.set({ session: null, room: null, cue: null, closed: null });
+    speaker.halt();
+    this.playerNext = null;
+    this.set({ session: null, room: null, cue: null, closed: reason });
   }
 
   private enter(ack: Ack<{ session: Session }>): Ack {
@@ -119,6 +135,7 @@ class RoomClient {
    * Si la page est ouverte deux fois, seule celle qui parle prévient (l'autre finirait trop tôt).
    */
   private onCue(cue: NarrationCue): void {
+    if (this.state.room && !this.state.room.isNarrator) return this.onPlayerCue(cue);
     this.set({ cue });
     const room = this.state.session?.code ?? '';
     this.speech = this.speech
@@ -129,6 +146,30 @@ class RoomClient {
         if (report) this.socket.emit('narration:ended', { seq: cue.seq });
       })
       .catch(() => undefined);
+  }
+
+  /**
+   * Téléphone d'un joueur à distance : il dit la réplique s'il a activé le son du narrateur.
+   * Il ne prévient jamais le serveur (c'est le narrateur qui mène) ; s'il prend du retard,
+   * il saute aux dernières répliques au lieu de les empiler.
+   */
+  private onPlayerCue(cue: NarrationCue): void {
+    if (!speaker.settings.phoneVoice) return;
+    if (this.playerSpeaking) {
+      this.playerNext = cue;
+      return;
+    }
+    this.playerSpeaking = true;
+    const room = this.state.session?.code ?? '';
+    void speaker
+      .say(cue, room)
+      .catch(() => undefined)
+      .then(() => {
+        this.playerSpeaking = false;
+        const next = this.playerNext;
+        this.playerNext = null;
+        if (next) this.onPlayerCue(next);
+      });
   }
 
   private set(patch: Partial<ClientState>): void {

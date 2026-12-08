@@ -113,7 +113,7 @@ describe('serveur temps réel', () => {
 
   it('seul le narrateur a les boutons de l’organisateur', async () => {
     const { bob } = await lobbyOfFive();
-    for (const event of ['game:start', 'room:addBot', 'room:removeBot'] as const) {
+    for (const event of ['game:start', 'room:addBot', 'room:removeBot', 'room:close'] as const) {
       expect(await bob.socket.emitWithAck(event)).toMatchObject({ ok: false, error: 'notNarrator' });
     }
     expect(await bob.socket.emitWithAck('room:kick', { playerId: 'p2' })).toMatchObject({ error: 'notNarrator' });
@@ -121,7 +121,7 @@ describe('serveur temps réel', () => {
     expect(await bob.socket.emitWithAck('game:narrator', { type: 'debate.skip' })).toMatchObject({ error: 'notNarrator' });
   });
 
-  it("n'envoie jamais le rôle des autres, et les répliques seulement au narrateur", async () => {
+  it("n'envoie jamais le rôle des autres ; les joueurs reçoivent exactement les mêmes répliques que le narrateur", async () => {
     const { narrator, alice, bob, chloe } = await lobbyOfFive();
     expect((await narrator.socket.emitWithAck('game:start')).ok).toBe(true);
     // On laisse la partie tourner un moment (robots, minuteurs, répliques).
@@ -133,7 +133,11 @@ describe('serveur temps réel', () => {
       await new Promise((r) => setTimeout(r, 2));
     }
     await until(() => narrator.cues.length > 0, 'le narrateur reçoit des répliques');
-    for (const player of [alice, bob, chloe]) expect(player.cues).toEqual([]);
+    // Son du narrateur sur les téléphones (partie à distance) : rien de plus que ce que dit le narrateur.
+    for (const player of [alice, bob, chloe]) {
+      await until(() => player.cues.length === narrator.cues.length, 'mêmes répliques');
+      expect(player.cues).toEqual(narrator.cues);
+    }
 
     for (const d of [narrator, alice, bob, chloe]) {
       expect(d.states.length).toBeGreaterThan(1);
@@ -222,5 +226,21 @@ describe('pause automatique', () => {
     clock += 500;
     game.tick();
     await until(() => alice.last()?.view.paused === null, 'reprise automatique');
+  });
+});
+
+describe('quitter et fermer', () => {
+  it('le narrateur ferme la partie : chaque téléphone est prévenu, et le code ne marche plus', async () => {
+    const { narrator, alice, bob, code } = await lobbyOfFive();
+    expect(await narrator.socket.emitWithAck('room:close')).toEqual({ ok: true });
+    await until(() => alice.closed.includes('closed') && bob.closed.includes('closed'), 'joueurs prévenus');
+    const late = await device();
+    expect(await late.socket.emitWithAck('room:join', { code, name: 'Retard' })).toMatchObject({ ok: false, error: 'roomNotFound' });
+  });
+
+  it('un joueur quitte la salle d’attente : il disparaît de la liste', async () => {
+    const { narrator, bob } = await lobbyOfFive();
+    expect(await bob.socket.emitWithAck('room:leave')).toEqual({ ok: true });
+    await until(() => narrator.last()?.view.players.length === 4, 'liste mise à jour');
   });
 });

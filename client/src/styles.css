@@ -1329,6 +1329,13 @@ h2::after {
   background: linear-gradient(to top, rgba(13, 17, 21, 0.92) 0%, rgba(13, 17, 21, 0.2) 45%, transparent 70%);
 }
 
+.prologue-tools {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0.75rem;
+  z-index: 2;
+}
+
 .prologue-caption {
   position: relative;
   z-index: 1;
@@ -1360,4 +1367,30 @@ h2::after {
   .prologue-layer.night {
     animation-duration: 0.01s;
   }
+}
+
+/* ---------- Quitter / revenir, son du narrateur sur le téléphone ---------- */
+.game-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--edge);
+}
+
+.phone-voice {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0;
+}
+
+.phone-voice.compact {
+  margin: 0;
+}
+
+.still-in-game .stack {
+  width: min(100%, 22rem);
 }

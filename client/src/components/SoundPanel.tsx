@@ -76,3 +76,39 @@ export function SoundPanel({ code }: { code: string }) {
     </section>
   );
 }
+
+/**
+ * Téléphone d'un joueur : entendre aussi le narrateur (pratique à distance).
+ * Coupé par défaut : dans la même pièce, tous les téléphones parleraient en même temps.
+ */
+export function PhoneVoiceToggle({ compact = false }: { compact?: boolean }) {
+  const s = useSpeaker();
+  const on = s.settings.phoneVoice;
+  const toggle = () => {
+    if (on && !s.locked) {
+      s.update({ phoneVoice: false });
+      s.halt();
+      return;
+    }
+    s.unlock(); // ce toucher débloque le son (obligatoire sur iPhone)
+    s.update({ phoneVoice: true });
+  };
+  const label = !on
+    ? '🔇 Son du narrateur coupé'
+    : s.locked
+      ? '🔊 Toucher pour réactiver le son'
+      : '🔊 Son du narrateur activé';
+  return (
+    <div className={`phone-voice${compact ? ' compact' : ''}`}>
+      <button className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={toggle}>
+        {label}
+      </button>
+      {!compact && (
+        <p className="hint">
+          Tu joues à distance ? Active le son pour entendre le narrateur sur ton téléphone. Dans la même pièce, laisse-le
+          coupé.
+        </p>
+      )}
+    </div>
+  );
+}

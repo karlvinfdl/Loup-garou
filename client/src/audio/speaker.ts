@@ -1,4 +1,5 @@
-// Le haut-parleur de la partie : SEUL l'appareil narrateur joue du son.
+// Le haut-parleur de la partie : l'appareil narrateur, et le téléphone d'un joueur à distance
+// seulement s'il a activé « le son du narrateur sur mon téléphone ».
 // Ordre d'une réplique : bruitage → courte pause → voix. L'ambiance baisse pendant la voix.
 // Secours : bruitages synthétisés ; si la voix n'arrive pas, les sous-titres restent le temps de lecture.
 // Jamais la voix du navigateur (une autre voix casserait l'ambiance).
@@ -13,6 +14,8 @@ export interface SoundSettings {
   ambientVolume: number;
   /** Cet appareil joue le son (désactivé quand on a transféré le son ailleurs). */
   soundHere: boolean;
+  /** Téléphone d'un joueur : il dit aussi le narrateur (partie à distance). Coupé par défaut. */
+  phoneVoice: boolean;
 }
 
 const STORAGE_KEY = 'lg.sound';
@@ -31,7 +34,7 @@ export function readingTime(text: string): number {
 }
 
 function loadSettings(): SoundSettings {
-  const fallback: SoundSettings = { sfxOn: true, ambientVolume: 0.5, soundHere: true };
+  const fallback: SoundSettings = { sfxOn: true, ambientVolume: 0.5, soundHere: true, phoneVoice: false };
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<SoundSettings>) };
   } catch {

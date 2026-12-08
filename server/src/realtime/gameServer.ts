@@ -10,6 +10,7 @@ import {
   SETTINGS,
   type Ack,
   type ClientToServerEvents,
+  type CloseReason,
   type ErrorCode,
   type GameOptions,
   type GameState,
@@ -268,6 +269,16 @@ export class GameServer {
       });
     });
 
+    on('room:close', (reply) => {
+      const room = this.roomOf(socket);
+      const respond = safeReply(reply);
+      if (!room || socket.data.playerId === undefined) return respond(failure('notInRoom'));
+      if (socket.data.playerId !== null) return respond(failure('notNarrator'));
+      this.registry.delete(room.code);
+      respond({ ok: true });
+      this.closeRoom(room.code, 'closed');
+    });
+
     on('game:start', (reply) => {
       this.asNarrator(socket, reply, (room) => () => {
         const result = room.engine.start(this.now());
@@ -382,10 +393,10 @@ export class GameServer {
     }
   }
 
-  private closeRoom(code: string): void {
+  private closeRoom(code: string, reason: CloseReason = 'expired'): void {
     this.lastSent.delete(code);
     this.spoken.delete(code);
-    this.io.to(code).emit('closed', 'expired');
+    this.io.to(code).emit('closed', reason);
     for (const socket of this.io.of('/').sockets.values()) {
       if (socket.data.code === code) this.unbind(socket);
     }
@@ -400,6 +411,8 @@ export class GameServer {
         this.spoken.set(room.code, recent);
       }
       this.io.to(narratorRoom(room.code)).emit('cue', cue);
+      // Les joueurs aussi : leur téléphone ne la dit que s'ils ont activé le son du narrateur.
+      this.io.to(room.code).except(narratorRoom(room.code)).emit('cue', cue);
     }
     const state = room.engine.snapshot;
     if (this.lastSent.get(room.code) === state) return;
