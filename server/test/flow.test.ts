@@ -396,7 +396,7 @@ describe('victoire', () => {
 function playRandomGame(players: number, seed: number): GameEngine {
   const clock = new Clock();
   const rng = seededRng(seed * 7919);
-  const e = newGame(players, { secretCards: seed % 2 === 0 ? 'screen' : 'none' }, seed);
+  const e = newGame(players, { secretCards: seed % 2 === 0 ? 'screen' : 'none', events: seed % 3 !== 0 }, seed);
   startToNight(e, clock);
   const pick = <T>(list: ReadonlyArray<T>): T | undefined => pickRandom(list, rng);
 
@@ -410,6 +410,7 @@ function playRandomGame(players: number, seed: number): GameEngine {
       const me = v.me!;
       const night = me.night;
       const actions: Action[] = [];
+      if (night?.wolves && rng() < 0.3) actions.push({ type: 'wolves.chat', text: 'On le prend ?' });
       if (night?.wolves) actions.push({ type: 'wolves.pick', target: pick(night.wolves.targets)! });
       if (night?.seer) {
         actions.push(

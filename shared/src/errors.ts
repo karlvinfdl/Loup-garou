@@ -27,6 +27,7 @@ export const ERRORS = {
   noCard: 'Tu n’as pas de carte à utiliser.',
   cardNotNow: 'Cette carte ne s’utilise pas maintenant.',
   wolfCantUse: 'Un loup ne peut pas se servir de cette carte.',
+  chatFull: 'Vous avez assez parlé pour cette nuit.',
   badMessage: 'Écris un message de 1 à 140 caractères.',
   notEnded: 'La partie n’est pas terminée.',
   // Connexion et salles

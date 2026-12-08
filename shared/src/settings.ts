@@ -23,6 +23,19 @@ export const SETTINGS = {
   debateWarningMs: 30_000,
   debateAddMs: 30_000,
   defaultDebateMinutes: 2,
+
+  /** Événements surprises : chance qu'il y en ait un au début d'un débat, ou d'une nuit (à partir de la 2e). */
+  dayEventChance: 0.35,
+  nightEventChance: 0.25,
+  /** Orage : le débat dure moins longtemps (fraction du temps normal), au moins 30 s. */
+  stormDebateFactor: 0.5,
+  stormMinDebateMs: 30_000,
+  /** Fête au village : temps de débat en plus. */
+  feastAddMs: 60_000,
+
+  /** Messages secrets des loups pendant leur tour. */
+  wolfChatMaxLength: 140,
+  wolfChatMaxMessages: 40,
 } as const;
 
 export const DEBATE_MINUTES = [1, 2, 3, 5] as const;

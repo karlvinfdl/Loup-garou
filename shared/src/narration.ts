@@ -135,6 +135,17 @@ export const NARRATION = {
   day_late_1: 'L’aube se lève sur un village presque vide. Ouvrez les yeux, survivants.',
   day_late_2: 'Encore un matin… Mais pour combien de temps ? Ouvrez les yeux.',
   vote_late_1: 'C’est peut-être le vote qui décidera de tout. Réfléchissez bien… et votez.',
+  // ---------- Événements surprises (réglage « Événements surprises ») ----------
+  event_eclipse:
+    'Cette nuit, une éclipse plonge la vallée dans le noir complet. La boule de cristal de la voyante restera muette.',
+  event_orage: 'Un orage éclate sur Brumeval ! Tout le monde court se mettre à l’abri : le débat sera deux fois plus court.',
+  event_fete: 'C’est jour de fête au village ! On sort les tables et le vin chaud : vous avez une minute de plus pour débattre.',
+  event_brouillard:
+    'Un épais brouillard recouvre la place. Aujourd’hui, le vote reste secret : personne ne saura combien de voix chacun a reçues.',
+  event_rumeur_1: 'Une rumeur court au marché… Il ne resterait plus qu’un seul loup parmi vous.',
+  event_rumeur_2: 'Une rumeur court au marché… Il resterait encore deux loups parmi vous.',
+  event_rumeur_3: 'Une rumeur court au marché… Il resterait encore trois loups parmi vous.',
+  event_rumeur_4: 'Une rumeur court au marché… Il resterait au moins quatre loups parmi vous. Méfiez-vous de tout le monde.',
 } as const;
 
 export type NarrationId = keyof typeof NARRATION;

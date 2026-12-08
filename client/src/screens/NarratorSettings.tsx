@@ -94,6 +94,16 @@ export function NarratorSettings({ view }: { view: PlayerView }) {
         disabled={busy}
       />
       <Choice
+        label="Événements surprises (orage, fête, éclipse…)"
+        value={options.events ? 'on' : 'off'}
+        choices={[
+          ['off', 'Non'],
+          ['on', 'Oui'],
+        ]}
+        onChange={(v) => set({ events: v === 'on' })}
+        disabled={busy}
+      />
+      <Choice
         label="Durée du débat"
         value={String(options.debateMinutes)}
         choices={DEBATE_CHOICES.map((m) => [String(m), `${m} min`] as const)}

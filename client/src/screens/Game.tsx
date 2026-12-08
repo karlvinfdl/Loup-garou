@@ -9,6 +9,7 @@ import { Timer } from '../components/Timer';
 import { Village } from '../components/Village';
 import { backgroundFor } from '../lib/assets';
 import { SceneReveal } from '../components/SceneReveal';
+import { EventBanner } from '../components/EventBanner';
 import { Prologue } from '../components/Prologue';
 import { useWakeLock } from '../lib/wakeLock';
 import { PauseBanner } from '../components/Pause';
@@ -76,6 +77,7 @@ export function Game({ room }: { room: RoomState }) {
         <PhoneVoiceToggle compact />
       </Prologue>
       <PauseBanner view={view} />
+      <EventBanner view={view} />
       <p className="subtitle" aria-live="polite">
         {view.subtitle ?? ' '}
       </p>

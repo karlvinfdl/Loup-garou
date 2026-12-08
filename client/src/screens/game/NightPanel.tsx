@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ROLE_NAMES, type MeView, type NightPrivate, type PlayerId, type PlayerView } from '@lg/shared';
 import { nameOf, PlayerPicker } from '../../components/PlayerPicker';
 import { RoleCard } from '../../components/RoleCard';
+import { WolfChat } from '../../components/WolfChat';
 import { useAction } from '../../lib/useAction';
 
 type Play = ReturnType<typeof useAction>['play'];
@@ -102,6 +103,7 @@ function WolvesPanel({ view, wolves, play, busy }: PanelProps & { wolves: NonNul
         disabled={busy}
         danger
       />
+      <WolfChat view={view} chat={wolves.chat} send={(text) => play({ type: 'wolves.chat', text })} busy={busy} />
     </section>
   );
 }

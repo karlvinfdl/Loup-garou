@@ -155,9 +155,17 @@ export function buildView(state: GameState, viewerId: PlayerId | null, now: numb
         }
       : null,
     // Le dépouillement et l'annonce du narrateur arrivent dans la même opération.
-    lastVote: s.lastVote ? { counts: { ...s.lastVote.counts }, eliminated: s.lastVote.eliminated } : null,
+    // Brouillard : seul le résultat est connu, pas le nombre de voix.
+    lastVote: s.lastVote
+      ? {
+          counts: s.lastVote.secret ? {} : { ...s.lastVote.counts },
+          eliminated: s.lastVote.eliminated,
+          secret: s.lastVote.secret,
+        }
+      : null,
     winner: s.winner,
     recap: ended ? endRecap(tx) : null,
+    event: s.event,
     me: meView(tx, viewerId),
   };
 }

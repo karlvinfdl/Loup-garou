@@ -6,6 +6,7 @@ import type {
   AmbientId,
   CardId,
   DeathCause,
+  GameEventId,
   GameOptions,
   PauseReason,
   PlayerId,
@@ -147,7 +148,8 @@ export interface GameState {
   /** Moments forts, racontés à la fin. */
   highlights: string[];
   vote: { ballots: Record<PlayerId, PlayerId | null> } | null;
-  lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
+  /** secret : vote dans le brouillard, les voix ne sont pas montrées. */
+  lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null; secret: boolean } | null;
   debateWarned: boolean;
   speech: Speech | null;
   /** Réplique (seq) → joueur dont la mort devient publique quand elle est jouée. */
@@ -156,5 +158,7 @@ export interface GameState {
   subtitle: string | null;
   /** Dernière variante dite pour chaque réplique : on ne la répète pas la fois suivante. */
   lastLines: Record<string, string>;
+  /** Événement surprise en cours (public), ou null. */
+  event: GameEventId | null;
   winner: Winner | null;
 }

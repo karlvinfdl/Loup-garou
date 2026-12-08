@@ -61,7 +61,12 @@ export interface GameOptions {
   specialRoles: RoleId[] | null;
   /** Le narrateur explique les règles et les personnages de la partie après l'histoire du début. */
   explainRules: boolean;
+  /** Événements surprises (orage, fête, éclipse…) qui changent une nuit ou une journée. */
+  events: boolean;
 }
+
+/** Événements surprises annoncés par le narrateur (réglage « Événements surprises »). */
+export type GameEventId = 'eclipse' | 'orage' | 'fete' | 'brouillard' | 'rumeur';
 
 export type DeathCause = 'wolves' | 'poison' | 'vote' | 'hunter' | 'grief' | 'white_wolf' | 'gun' | 'trap';
 
@@ -82,6 +87,7 @@ export type CardId =
 export type Action =
   | { type: 'ready' }
   | { type: 'wolves.pick'; target: PlayerId }
+  | { type: 'wolves.chat'; text: string }
   | { type: 'seer.look'; target: PlayerId }
   | { type: 'seer.done' }
   | { type: 'witch.decide'; save: boolean; poison: PlayerId | null }

@@ -1,7 +1,7 @@
 // Ce que chaque appareil reçoit : jamais le rôle ni les secrets des autres.
 
 import type { DayState, Phase } from './state';
-import type { CardId, DeathCause, GameOptions, PauseReason, PlayerId, RoleId, Winner } from './types';
+import type { CardId, DeathCause, GameEventId, GameOptions, PauseReason, PlayerId, RoleId, Winner } from './types';
 
 export interface PublicPlayer {
   id: PlayerId;
@@ -15,9 +15,15 @@ export interface PublicPlayer {
   noVote: boolean;
 }
 
+/** Message secret entre loups (seuls les loups vivants le voient). */
+export interface WolfMessage {
+  from: PlayerId;
+  text: string;
+}
+
 /** Informations de nuit réservées au joueur qui agit (ou qui espionne). */
 export interface NightPrivate {
-  wolves?: { picks: Record<PlayerId, PlayerId>; targets: PlayerId[] };
+  wolves?: { picks: Record<PlayerId, PlayerId>; targets: PlayerId[]; chat: WolfMessage[] };
   seer?: { target: PlayerId | null; role: RoleId | null; done: boolean; targets: PlayerId[] };
   /** Voyante « en vrai » : ce téléphone affiche sa propre carte, en silence. */
   shownCard?: RoleId;
@@ -92,9 +98,11 @@ export interface PlayerView {
   /** Partie en pause ; remaining = temps figé du minuteur affiché (null s'il n'y en a pas). */
   paused: { reason: PauseReason; remaining: number | null } | null;
   vote: { cast: number; total: number } | null;
-  lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null } | null;
+  lastVote: { counts: Record<PlayerId, number>; eliminated: PlayerId | null; secret: boolean } | null;
   winner: Winner | null;
   recap: EndRecap | null;
+  /** Événement surprise en cours (orage, fête…), ou null. */
+  event: GameEventId | null;
   /** null pour l'appareil narrateur (il ne voit aucun secret). */
   me: MeView | null;
 }

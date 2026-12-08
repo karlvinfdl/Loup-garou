@@ -160,7 +160,8 @@ export function Verdict({ view }: { view: PlayerView }) {
   return (
     <section className="verdict">
       <h2>Résultat du vote</h2>
-      {rows.length === 0 && <p>Personne n’a reçu de voix.</p>}
+      {last.secret && <p>🌫️ Vote dans le brouillard : les voix restent secrètes.</p>}
+      {rows.length === 0 && !last.secret && <p>Personne n’a reçu de voix.</p>}
       <ul className="tally">
         {rows.map(([id, n]) => (
           <li key={id} className={id === last.eliminated ? 'out' : ''}>

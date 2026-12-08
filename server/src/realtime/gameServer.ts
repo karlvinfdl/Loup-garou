@@ -50,12 +50,14 @@ const optionsSchema = z
     wolves: z.number().int().min(0).max(SETTINGS.maxPlayers).nullable(),
     specialRoles: z.array(z.string().max(30)).max(20).nullable(),
     explainRules: z.boolean(),
+    events: z.boolean(),
   })
   .partial()
   .strict();
 const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('wolves.pick'), target: id }),
+  z.object({ type: z.literal('wolves.chat'), text: z.string().max(500) }),
   z.object({ type: z.literal('seer.look'), target: id }),
   z.object({ type: z.literal('seer.done') }),
   z.object({ type: z.literal('witch.decide'), save: z.boolean(), poison: id.nullable() }),

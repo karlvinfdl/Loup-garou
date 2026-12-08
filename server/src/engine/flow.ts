@@ -7,11 +7,13 @@ import {
   RAVEN_KEY,
   RAVEN_VOTES,
   ROLE_REGISTRY,
+  SEER_STEP,
   SETTINGS,
   SPECIAL_ROLES,
   getRole,
   pickRandom,
   type DeathCause,
+  type GameEventId,
   type NarrationId,
   type Next,
   type NightStepDef,
@@ -143,7 +145,7 @@ function run(tx: Tx, next: Next): void {
       tx.s.debateWarned = false;
       // On peut voter dès le débat (et changer d'avis jusqu'à sa fin).
       tx.s.vote = { ballots: {} };
-      return setPhase(tx, 'debate', 'open', { deadline: tx.now + tx.s.options.debateMinutes * 60_000 });
+      return setPhase(tx, 'debate', 'open', { deadline: tx.now + debateMs(tx) });
     case 'debateResume':
       return resumeDebate(tx);
     case 'voteOpen':
@@ -204,6 +206,7 @@ function startNight(tx: Tx): void {
   tx.s.vote = null;
   tx.s.day = null;
   tx.s.debatePause = null;
+  tx.s.event = rollNightEvent(tx, number);
   const ctx = makeCtx(tx);
   // Un rôle dont tous les porteurs sont morts, mort annoncée, n'est plus appelé : tout le village le sait.
   // (Un rôle vivant sans rien à faire reste appelé, avec une attente : là, ça cache vraiment quelque chose.)
@@ -219,6 +222,7 @@ function startNight(tx: Tx): void {
 
   setPhase(tx, 'night', 'intro');
   const lines: Line[] = [{ audioId: pickLine(nightPool(tx, number), tx), sfx: 'snore', ambient: 'amb_night' }];
+  if (tx.s.event) lines.push(eventLine(tx, tx.s.event));
   if (tx.s.options.seerMode === 'real') lines.push({ audioId: 'phone_up' });
   say(tx, lines, 'nightSteps');
 }
@@ -265,7 +269,9 @@ function startStep(tx: Tx, index: number): void {
 function openStep(tx: Tx): void {
   const def = currentStep(tx);
   if (!def) return;
-  if (def.canAct(makeCtx(tx))) {
+  // Éclipse : la voyante est appelée comme d'habitude, mais son tour est simulé.
+  const blinded = def.id === SEER_STEP && tx.s.event === 'eclipse';
+  if (!blinded && def.canAct(makeCtx(tx))) {
     setPhase(tx, 'night', 'open', { step: def.id, deadline: tx.now + def.timeoutMs });
     return;
   }
@@ -333,6 +339,7 @@ function dawn(tx: Tx): void {
   tx.s.traps = tx.s.traps.filter((t) => t.night > night.number);
 
   setPhase(tx, 'dawn', 'done');
+  tx.s.event = null;
   tx.s.afterDeaths = 'debate';
   const deathLines = killPlayers(tx, deaths);
   if (deathLines.length === 0) {
@@ -477,6 +484,42 @@ export function shoot(tx: Tx, target: PlayerId): void {
   say(tx, lines, 'afterDeaths');
 }
 
+// ---------- événements surprises ----------
+
+const DAY_EVENTS: ReadonlyArray<GameEventId> = ['orage', 'fete', 'brouillard', 'rumeur'];
+/** La rumeur dit combien de loups restent ; au-delà de 4, elle dit « au moins quatre ». */
+const RUMOR_MAX = 4;
+
+/** Au début du débat : peut-être un orage, une fête, du brouillard ou une rumeur. */
+function rollDayEvent(tx: Tx): GameEventId | null {
+  if (!tx.s.options.events || tx.rng() >= SETTINGS.dayEventChance) return null;
+  return pickRandom(DAY_EVENTS, tx.rng) ?? null;
+}
+
+/** À partir de la 2e nuit : peut-être une éclipse, s'il reste (pour le village) une voyante à aveugler. */
+function rollNightEvent(tx: Tx, number: number): GameEventId | null {
+  if (!tx.s.options.events || number < 2) return null;
+  const seer = tx.s.players.some((p) => p.role === 'voyante') && !publiclyGone(tx, 'voyante');
+  if (!seer || tx.rng() >= SETTINGS.nightEventChance) return null;
+  return 'eclipse';
+}
+
+function eventLine(tx: Tx, event: GameEventId): Line {
+  if (event === 'fete') return { audioId: 'event_fete', sfx: 'cheer' };
+  if (event !== 'rumeur') return { audioId: `event_${event}` as NarrationId };
+  const ctx = makeCtx(tx);
+  const wolves = ctx.alive().filter((p) => ctx.isWolfPack(p.id)).length;
+  return { audioId: `event_rumeur_${Math.min(RUMOR_MAX, Math.max(1, wolves))}` as NarrationId };
+}
+
+/** Durée du débat : réglage de l'hôte, raccourcie par l'orage ou allongée par la fête. */
+function debateMs(tx: Tx): number {
+  const base = tx.s.options.debateMinutes * 60_000;
+  if (tx.s.event === 'orage') return Math.max(SETTINGS.stormMinDebateMs, Math.round(base * SETTINGS.stormDebateFactor));
+  if (tx.s.event === 'fete') return base + SETTINGS.feastAddMs;
+  return base;
+}
+
 // ---------- jour ----------
 
 function startDebate(tx: Tx): void {
@@ -490,6 +533,8 @@ function startDebate(tx: Tx): void {
   const accused = tx.s.day?.raven ? findPlayer(tx, tx.s.day.raven) : undefined;
   if (accused?.alive) lines.push({ ttsText: DYNAMIC.raven(accused.name) });
   lines.push({ audioId: `debate_${tx.s.options.debateMinutes}` as NarrationId });
+  tx.s.event = rollDayEvent(tx);
+  if (tx.s.event) lines.push(eventLine(tx, tx.s.event));
   say(tx, lines, 'debateOpen');
 }
 
@@ -539,7 +584,7 @@ export function tally(tx: Tx): void {
   const top = Object.keys(counts).filter((id) => counts[id] === max);
   const eliminated = max > 0 && top.length === 1 ? top[0]! : null;
 
-  tx.s.lastVote = { counts, eliminated };
+  tx.s.lastVote = { counts, eliminated, secret: tx.s.event === 'brouillard' };
   tx.s.vote = null;
   tx.s.afterDeaths = 'night';
   if (tx.s.day) tx.s.day = { ...tx.s.day, raven: null, gagged: null };

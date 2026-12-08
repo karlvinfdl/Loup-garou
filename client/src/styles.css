@@ -467,6 +467,79 @@ textarea {
   text-align: center;
 }
 
+.event-banner {
+  margin: 0.4rem 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius);
+  background: rgba(214, 170, 82, 0.16);
+  border: 1px solid rgba(214, 170, 82, 0.5);
+  text-align: center;
+}
+
+.event-icon {
+  margin-right: 0.35rem;
+}
+
+.wolf-chat {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.wolf-chat h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.wolf-messages {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  max-height: 11rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.wolf-messages li {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.08);
+  overflow-wrap: anywhere;
+}
+
+.wolf-messages li.mine {
+  align-self: flex-end;
+  background: rgba(198, 58, 46, 0.28);
+}
+
+.wolf-messages .who {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+
+.wolf-chat .row.wrap {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.wolf-chat .row.wrap > * {
+  flex: 1 1 45%;
+}
+
+.wolf-chat form button {
+  flex: 0 0 auto;
+}
+
+.wolf-chat form input {
+  flex: 1;
+  min-width: 0;
+}
+
 .waiting {
   text-align: center;
   color: var(--muted);
